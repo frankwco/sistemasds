@@ -248,7 +248,8 @@ public class NfseEmissaoService implements Serializable {
 
 	private NfseNacionalClient criarCliente(NfseConfiguracao cfg) throws NfseException {
 		String senha = CriptografiaSenhaCertificado.descriptografar(cfg.getSenhaCertificado());
-		return new NfseNacionalClient(cfg.getCertificado(), senha, cfg.isProducao(),
+		byte[] pfx = CriptografiaSenhaCertificado.descriptografar(cfg.getCertificado());
+		return new NfseNacionalClient(pfx, senha, cfg.isProducao(),
 				cfg.getAlgoritmoAssinatura());
 	}
 

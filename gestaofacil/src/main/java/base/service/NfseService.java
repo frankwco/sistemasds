@@ -170,22 +170,28 @@ public class NfseService implements Serializable {
 	/** Senha gravada antes da criptografia: criptografa e grava de novo. */
 	private void migrarSenhaTextoPuro(NfseConfiguracao cfg) {
 		String senha = cfg.getSenhaCertificado();
-		if (senha == null || senha.isEmpty() || CriptografiaSenhaCertificado.estaCriptografada(senha)) {
+		boolean senhaAberta = senha != null && !senha.isEmpty()
+				&& !CriptografiaSenhaCertificado.estaCriptografada(senha);
+		boolean arquivoAberto = cfg.isCertificadoCarregado()
+				&& !CriptografiaSenhaCertificado.estaCriptografado(cfg.getCertificado());
+		if (!senhaAberta && !arquivoAberto) {
 			return;
 		}
 		try {
 			cfg.setSenhaCertificado(CriptografiaSenhaCertificado.criptografar(senha));
+			cfg.setCertificado(CriptografiaSenhaCertificado.criptografar(cfg.getCertificado()));
 			daoConfiguracao.alterar(cfg);
 		} catch (NfseException e) {
-			// mantém como está; a emissão continua funcionando com a senha antiga
-			System.err.println("[NFS-e] Senha do certificado não foi criptografada: " + e.getMessage());
+			// mantém como está; a emissão continua funcionando sem a criptografia
+			System.err.println("[NFS-e] Certificado/senha não foram criptografados: " + e.getMessage());
 		}
 	}
 
-	/** Grava a configuração; a senha do certificado vai criptografada (AES). */
+	/** Grava a configuração; o arquivo do certificado e a senha vão criptografados (AES). */
 	@Transacional
 	public void salvarConfiguracao(NfseConfiguracao cfg) throws NfseException {
 		cfg.setSenhaCertificado(CriptografiaSenhaCertificado.criptografar(cfg.getSenhaCertificado()));
+		cfg.setCertificado(CriptografiaSenhaCertificado.criptografar(cfg.getCertificado()));
 		if (cfg.getId() == null) {
 			daoConfiguracao.inserir(cfg);
 		} else {

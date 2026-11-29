@@ -43,6 +43,63 @@ public final class CriptografiaSenhaCertificado {
 	private CriptografiaSenhaCertificado() {
 	}
 
+	/** Cabeçalho dos arquivos criptografados (um .pfx começa com 0x30, nunca com isto). */
+	private static final byte[] CABECALHO_ARQUIVO = "GFAES1".getBytes(StandardCharsets.US_ASCII);
+
+	public static boolean estaCriptografado(byte[] dados) {
+		if (dados == null || dados.length < CABECALHO_ARQUIVO.length) {
+			return false;
+		}
+		for (int i = 0; i < CABECALHO_ARQUIVO.length; i++) {
+			if (dados[i] != CABECALHO_ARQUIVO[i]) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Criptografa o arquivo do certificado (se ainda não estiver). */
+	public static byte[] criptografar(byte[] dados) throws NfseException {
+		if (dados == null || dados.length == 0 || estaCriptografado(dados)) {
+			return dados;
+		}
+		try {
+			byte[] iv = new byte[TAM_IV];
+			new SecureRandom().nextBytes(iv);
+			Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+			c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(chave(), "AES"), new GCMParameterSpec(TAM_TAG_BITS, iv));
+			byte[] cifrado = c.doFinal(dados);
+			byte[] tudo = new byte[CABECALHO_ARQUIVO.length + iv.length + cifrado.length];
+			System.arraycopy(CABECALHO_ARQUIVO, 0, tudo, 0, CABECALHO_ARQUIVO.length);
+			System.arraycopy(iv, 0, tudo, CABECALHO_ARQUIVO.length, iv.length);
+			System.arraycopy(cifrado, 0, tudo, CABECALHO_ARQUIVO.length + iv.length, cifrado.length);
+			return tudo;
+		} catch (NfseException e) {
+			throw e;
+		} catch (Exception e) {
+			throw new NfseException("Erro ao criptografar o certificado: " + e.getMessage(), e);
+		}
+	}
+
+	/** Descriptografa o arquivo do certificado; um .pfx antigo, sem cabeçalho, volta como está. */
+	public static byte[] descriptografar(byte[] dados) throws NfseException {
+		if (!estaCriptografado(dados)) {
+			return dados;
+		}
+		try {
+			int inicio = CABECALHO_ARQUIVO.length;
+			Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+			c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(chave(), "AES"),
+					new GCMParameterSpec(TAM_TAG_BITS, dados, inicio, TAM_IV));
+			return c.doFinal(dados, inicio + TAM_IV, dados.length - inicio - TAM_IV);
+		} catch (NfseException e) {
+			throw e;
+		} catch (Exception e) {
+			throw new NfseException("Não foi possível descriptografar o certificado (a chave de criptografia do"
+					+ " servidor mudou ou foi perdida). Envie o arquivo do certificado de novo na Configuração NFS-e.", e);
+		}
+	}
+
 	public static boolean estaCriptografada(String valor) {
 		return valor != null && valor.startsWith(PREFIXO);
 	}
