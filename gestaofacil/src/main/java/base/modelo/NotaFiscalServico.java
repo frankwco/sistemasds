@@ -52,6 +52,10 @@ public class NotaFiscalServico implements Serializable {
 	@Temporal(TemporalType.DATE)
 	private Date dataBoleto;
 
+	/** Nome do tomador usado na nota (vazio = nome do cadastro do cliente). */
+	@Column(length = 300)
+	private String nomeTomador;
+
 	private Double valor = 0.;
 
 	/** Último texto gerado pelo modelo; se o usuário editou, não é sobrescrito. */
@@ -298,6 +302,22 @@ public class NotaFiscalServico implements Serializable {
 
 	public void setDescricaoGerada(String descricaoGerada) {
 		this.descricaoGerada = descricaoGerada;
+	}
+
+	public String getNomeTomador() {
+		return nomeTomador;
+	}
+
+	public void setNomeTomador(String nomeTomador) {
+		this.nomeTomador = nomeTomador;
+	}
+
+	/** Nome que vai na nota: o escolhido para esta nota ou o do cadastro. */
+	public String getNomeTomadorEfetivo() {
+		if (nomeTomador != null && !nomeTomador.trim().isEmpty()) {
+			return nomeTomador.trim();
+		}
+		return cliente == null ? null : cliente.getNomeRazaoSocial();
 	}
 
 	public Integer getMesReferencia() {

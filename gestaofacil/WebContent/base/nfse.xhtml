@@ -246,6 +246,32 @@
 								<i class="fa fa-exclamation-triangle"></i>
 								<span>#{nfseMB.avisoCliente}</span>
 							</h:panelGroup>
+							<h:panelGroup layout="block" styleClass="gf-alert info" style="margin-top:12px; display:block;"
+								rendered="#{nfseMB.nomeReceita != null}">
+								<div><i class="fa fa-id-card-o" style="margin-right:6px;"></i>
+									<strong>A razão social na Receita é diferente do cadastro.</strong></div>
+								<div style="margin-top:6px;">Cadastro: <strong>#{nfseMB.nota.cliente.nomeRazaoSocial}</strong></div>
+								<div>Receita (CNPJ): <strong>#{nfseMB.nomeReceita}</strong></div>
+								<div style="margin-top:6px;">Vai na nota: <strong>#{nfseMB.nota.nomeTomadorEfetivo}</strong></div>
+								<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+									<span class="btn-primary-modern">
+										<p:commandButton value=" Usar o da Receita nesta nota" icon="fa fa-check" process="@this"
+											style="padding:4px 12px !important;"
+											actionListener="#{nfseMB.usarNomeReceita()}" update=":frmEmitir:avisos" />
+									</span>
+									<span class="btn-success-modern">
+										<p:commandButton value=" Usar e atualizar o cadastro" icon="fa fa-save" process="@this"
+											style="padding:4px 12px !important;"
+											actionListener="#{nfseMB.usarNomeReceitaEAtualizarCadastro()}"
+											update=":frmEmitir:avisos :dlgInformacao" />
+									</span>
+									<span class="btn-secondary-modern">
+										<p:commandButton value=" Manter o do cadastro" icon="fa fa-undo" process="@this"
+											style="padding:4px 12px !important;"
+											actionListener="#{nfseMB.usarNomeCadastro()}" update=":frmEmitir:avisos" />
+									</span>
+								</div>
+							</h:panelGroup>
 							<h:panelGroup layout="block" styleClass="gf-alert warning" style="margin-top:12px;"
 								rendered="#{nfseMB.avisoLocal != null}">
 								<i class="fa fa-map-marker"></i>

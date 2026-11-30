@@ -187,6 +187,18 @@ public class NfseService implements Serializable {
 		}
 	}
 
+	@Inject
+	private GenericDAO<base.modelo.Cliente> daoCliente;
+
+	/** Atualiza só a razão social do cliente (os outros campos não são tocados). */
+	@Transacional
+	public void atualizarNomeCliente(Long clienteId, String nome) {
+		base.modelo.Cliente c = daoCliente.buscarPorId(base.modelo.Cliente.class, clienteId);
+		if (c != null) {
+			c.setNomeRazaoSocial(nome);
+		}
+	}
+
 	/** Grava a configuração; o arquivo do certificado e a senha vão criptografados (AES). */
 	@Transacional
 	public void salvarConfiguracao(NfseConfiguracao cfg) throws NfseException {

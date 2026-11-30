@@ -275,7 +275,7 @@ public class NfseEmissaoService implements Serializable {
 		Cliente c = nota.getCliente();
 		if (c != null) {
 			d.tomadorCpfCnpj = c.getCpfCnpj();
-			d.tomadorNome = c.getNomeRazaoSocial();
+			d.tomadorNome = nota.getNomeTomadorEfetivo();
 			d.tomadorCodigoMunicipio = c.getCidade() != null ? c.getCidade().getCodigoIbge() : null;
 			d.tomadorCep = c.getCep();
 			d.tomadorLogradouro = c.getEndereco();

@@ -65,6 +65,9 @@ public class NfseMB implements Serializable {
 	private List<SelectItem> locais = new ArrayList<>();
 	private String avisoLocal;
 	private List<NfseModeloDescricao> modelosDescricao = new ArrayList<>();
+	/** Razão social oficial do CNPJ do cliente da nota (null se igual ou indisponível). */
+	private String nomeReceita;
+	private final java.util.Map<String, String> cacheNomeReceita = new java.util.HashMap<>();
 	private NotaFiscalServico notaCancelar;
 	private Integer motivoCancelamento = 1;
 	private String justificativaCancelamento;
@@ -99,6 +102,7 @@ public class NfseMB implements Serializable {
 			nota.setFechamentoMes(f);
 			nfseEmissaoService.definirLocalPrestacao(nota);
 			carregarLocais();
+			consultarNomeReceita();
 			abrirDialogAoCarregar = true;
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -140,6 +144,57 @@ public class NfseMB implements Serializable {
 	/** A competência (data da nota) define as alíquotas do mês. */
 	public void aoMudarCompetencia() {
 		nfseEmissaoService.aplicarAliquotasDoMes(nota);
+	}
+
+	/**
+	 * Busca a razão social oficial do CNPJ (BrasilAPI). Se for diferente da do
+	 * cadastro, a tela oferece usar a oficial. Falha na consulta = nada muda.
+	 */
+	private void consultarNomeReceita() {
+		nomeReceita = null;
+		if (nota == null || nota.getCliente() == null) {
+			return;
+		}
+		String cnpj = nota.getCliente().getCpfCnpj() == null ? "" : nota.getCliente().getCpfCnpj().replaceAll("\\D", "");
+		if (cnpj.length() != 14) {
+			return; // CPF: não há consulta pública; vale o cadastro
+		}
+		String oficial = cacheNomeReceita.containsKey(cnpj) ? cacheNomeReceita.get(cnpj)
+				: util.nfse.ConsultaCnpj.razaoSocial(cnpj);
+		if (oficial != null) {
+			cacheNomeReceita.put(cnpj, oficial);
+		}
+		if (oficial != null && !util.nfse.ConsultaCnpj.mesmoNome(oficial, nota.getCliente().getNomeRazaoSocial())) {
+			nomeReceita = oficial;
+		}
+	}
+
+	public String getNomeReceita() {
+		return nomeReceita;
+	}
+
+	/** Usa a razão social oficial só nesta nota. */
+	public void usarNomeReceita() {
+		if (nomeReceita != null) {
+			nota.setNomeTomador(nomeReceita);
+		}
+	}
+
+	/** Usa a razão social oficial nesta nota e atualiza o cadastro do cliente. */
+	public void usarNomeReceitaEAtualizarCadastro() {
+		if (nomeReceita == null || nota.getCliente() == null) {
+			return;
+		}
+		nfseService.atualizarNomeCliente(nota.getCliente().getId(), nomeReceita);
+		nota.getCliente().setNomeRazaoSocial(nomeReceita);
+		nota.setNomeTomador(null);
+		nomeReceita = null;
+		ExibirMensagem.exibirMensagem("Razão social do cliente atualizada no cadastro.");
+	}
+
+	/** Usa o nome do cadastro (desfaz a escolha do nome da Receita). */
+	public void usarNomeCadastro() {
+		nota.setNomeTomador(null);
 	}
 
 	/** Opções de município da prestação: cidades dos pontos de coleta. */
@@ -208,6 +263,8 @@ public class NfseMB implements Serializable {
 						.equals(nota.getFechamentoMes().getInformacaoFinanceira().getCliente().getId())) {
 			nota.setFechamentoMes(null);
 		}
+		nota.setNomeTomador(null);
+		consultarNomeReceita();
 		nfseEmissaoService.atualizarPadroesCliente(nota);
 		carregarLocais();
 	}
@@ -442,6 +499,7 @@ public class NfseMB implements Serializable {
 		n.setMesReferencia(origem.getMesReferencia());
 		n.setAnoReferencia(origem.getAnoReferencia());
 		n.setDataBoleto(origem.getDataBoleto());
+		n.setNomeTomador(origem.getNomeTomador());
 		n.setValor(origem.getValor());
 		n.setDescricaoServico(origem.getDescricaoServico());
 		n.setCodigoTributacaoNacional(origem.getCodigoTributacaoNacional());
