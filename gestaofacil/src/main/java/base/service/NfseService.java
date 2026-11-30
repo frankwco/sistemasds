@@ -191,6 +191,19 @@ public class NfseService implements Serializable {
 	private GenericDAO<base.modelo.Cliente> daoCliente;
 
 	/** Atualiza só a razão social do cliente (os outros campos não são tocados). */
+	public void atualizarCepCliente(Long clienteId, String cep) {
+		base.modelo.Cliente c = daoCliente.buscarPorId(base.modelo.Cliente.class, clienteId);
+		if (c != null) {
+			c.setCep(cep);
+		}
+	}
+
+	/** Atualiza só o CEP do cliente (os outros campos não são tocados). */
+	@Transacional
+	public void atualizarCepClienteTransacao(Long clienteId, String cep) {
+		atualizarCepCliente(clienteId, cep);
+	}
+
 	@Transacional
 	public void atualizarNomeCliente(Long clienteId, String nome) {
 		base.modelo.Cliente c = daoCliente.buscarPorId(base.modelo.Cliente.class, clienteId);

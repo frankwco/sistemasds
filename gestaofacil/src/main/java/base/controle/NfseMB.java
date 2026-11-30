@@ -69,6 +69,10 @@ public class NfseMB implements Serializable {
 	private String nomeReceita;
 	/** Aviso quando a consulta do CNPJ não pôde ser feita. */
 	private String avisoConsultaCnpj;
+	/** CEP digitado na emissão (para corrigir o cadastro do cliente). */
+	private String cepTomador;
+	/** Motivo da rejeição da nota que está sendo reenviada. */
+	private String motivoRejeicaoAnterior;
 	private final java.util.Map<String, String> cacheNomeReceita = new java.util.HashMap<>();
 	private NotaFiscalServico notaCancelar;
 	private Integer motivoCancelamento = 1;
@@ -105,6 +109,7 @@ public class NfseMB implements Serializable {
 			nfseEmissaoService.definirLocalPrestacao(nota);
 			carregarLocais();
 			consultarNomeReceita();
+			cepTomador = nota.getCliente() == null ? null : nota.getCliente().getCep();
 			abrirDialogAoCarregar = true;
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -129,6 +134,10 @@ public class NfseMB implements Serializable {
 	public void novaNota() {
 		nota = nfseEmissaoService.novaNota(null, null);
 		carregarLocais();
+		cepTomador = null;
+		motivoRejeicaoAnterior = null;
+		nomeReceita = null;
+		avisoConsultaCnpj = null;
 	}
 
 	public void aplicarModeloDescricao(NfseModeloDescricao m) {
@@ -210,6 +219,55 @@ public class NfseMB implements Serializable {
 	}
 
 	/** Usa o nome do cadastro (desfaz a escolha do nome da Receita). */
+	/** Grava o CEP digitado no cadastro do cliente; a nota passa a usar o novo CEP. */
+	public void salvarCepCliente() {
+		if (nota == null || nota.getCliente() == null) {
+			return;
+		}
+		String cep = cepTomador == null ? "" : cepTomador.replaceAll("\\D", "");
+		if (cep.length() != 8) {
+			ExibirMensagem.exibirMensagemErro("O CEP deve ter 8 dígitos.");
+			return;
+		}
+		nfseService.atualizarCepClienteTransacao(nota.getCliente().getId(), cep);
+		nota.getCliente().setCep(cep);
+		cepTomador = cep;
+		ExibirMensagem.exibirMensagem("CEP do cliente atualizado no cadastro. Pode emitir.");
+	}
+
+	public String getCepTomador() {
+		return cepTomador;
+	}
+
+	public void setCepTomador(String cepTomador) {
+		this.cepTomador = cepTomador;
+	}
+
+	public String getMotivoRejeicaoAnterior() {
+		return motivoRejeicaoAnterior;
+	}
+
+	/** Endereço do cliente que vai na nota, em uma linha. */
+	public String getEnderecoTomador() {
+		if (nota == null || nota.getCliente() == null) {
+			return null;
+		}
+		Cliente c = nota.getCliente();
+		StringBuilder sb = new StringBuilder();
+		sb.append(c.getEndereco() == null ? "(sem logradouro)" : c.getEndereco());
+		sb.append(", ").append(c.getNumero() == null || c.getNumero().isEmpty() ? "S/N" : c.getNumero());
+		if (c.getBairro() != null && !c.getBairro().isEmpty()) {
+			sb.append(" - ").append(c.getBairro());
+		}
+		if (c.getCidade() != null) {
+			sb.append(" - ").append(c.getCidade().getNome());
+			if (c.getCidade().getEstado() != null) {
+				sb.append("/").append(c.getCidade().getEstado().getSigla());
+			}
+		}
+		return sb.toString();
+	}
+
 	public void usarNomeCadastro() {
 		nota.setNomeTomador(null);
 	}
@@ -282,6 +340,8 @@ public class NfseMB implements Serializable {
 		}
 		nota.setNomeTomador(null);
 		consultarNomeReceita();
+		cepTomador = nota.getCliente() == null ? null : nota.getCliente().getCep();
+		motivoRejeicaoAnterior = null;
 		nfseEmissaoService.atualizarPadroesCliente(nota);
 		carregarLocais();
 	}
@@ -455,6 +515,8 @@ public class NfseMB implements Serializable {
 
 	/** Reaproveita os dados de uma nota rejeitada para corrigir e reenviar. */
 	public void reemitir(NotaFiscalServico n) {
+		motivoRejeicaoAnterior = n.getMensagemRetorno();
+		cepTomador = n.getCliente() == null ? null : n.getCliente().getCep();
 		nota = copiarParaNovaTentativa(n);
 		carregarLocais();
 	}

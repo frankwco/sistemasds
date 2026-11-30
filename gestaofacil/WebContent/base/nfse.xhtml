@@ -235,12 +235,42 @@
 									converter="#{converterCliente}" forceSelection="true"
 									scrollHeight="250" required="true" requiredMessage="Selecione o cliente">
 									<p:ajax event="itemSelect" listener="#{nfseMB.aoMudarClienteOuCompetencia()}"
-										update="avisos descricao localPrestacao" process="@this" />
+										update="avisos descricao localPrestacao enderecoTomador" process="@this" />
 								</p:autoComplete>
 							</div>
 						</div>
 
+						<!-- Endereço do cliente que vai na nota; o CEP pode ser corrigido aqui
+						     (cidades que mudaram de CEP fazem a Receita rejeitar a nota) -->
+						<h:panelGroup id="enderecoTomador" layout="block">
+							<h:panelGroup layout="block" rendered="#{nfseMB.nota.cliente != null}"
+								style="margin-top:12px; padding:10px 12px; background:#f5f7fa; border-radius:8px;">
+								<div style="color:#455a64; font-size:13px;">
+									<i class="fa fa-map-marker" style="margin-right:6px;color:#1565C0;"></i>
+									Endereço do cliente na nota: <strong>#{nfseMB.enderecoTomador}</strong>
+								</div>
+								<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:8px;">
+									<div style="width:160px;">
+										<label style="font-weight:600; font-size:13px; color:#37474f;">CEP</label>
+										<p:inputMask id="cepTomador" value="#{nfseMB.cepTomador}" mask="99999-999"
+											style="width:100%;" />
+									</div>
+									<span class="btn-primary-modern">
+										<p:commandButton value=" Salvar CEP no cadastro" icon="fa fa-save"
+											process="@this cepTomador" style="height:38px !important; padding:0 14px !important;"
+											actionListener="#{nfseMB.salvarCepCliente()}" update="enderecoTomador avisos :dlgInformacao" />
+									</span>
+									<small style="color:#78909c; align-self:center;">A Receita confere se o CEP é da cidade do cliente.</small>
+								</div>
+							</h:panelGroup>
+						</h:panelGroup>
+
 						<h:panelGroup id="avisos" layout="block">
+							<h:panelGroup layout="block" styleClass="gf-alert danger" style="margin-top:12px;"
+								rendered="#{nfseMB.motivoRejeicaoAnterior != null}">
+								<i class="fa fa-ban"></i>
+								<span><strong>Motivo da rejeição anterior:</strong> #{nfseMB.motivoRejeicaoAnterior}</span>
+							</h:panelGroup>
 							<h:panelGroup layout="block" styleClass="gf-alert warning" style="margin-top:12px;"
 								rendered="#{nfseMB.avisoCliente != null}">
 								<i class="fa fa-exclamation-triangle"></i>
