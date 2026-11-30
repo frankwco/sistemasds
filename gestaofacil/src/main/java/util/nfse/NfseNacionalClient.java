@@ -486,8 +486,9 @@ public class NfseNacionalClient {
 		if (!ibge(d.codigoMunicipioPrestacao)) {
 			erros.add("Selecione o município da prestação (cidade do ponto de coleta, com código IBGE cadastrado)");
 		}
-		if (!somenteDigitos(d.serie).matches("\\d{1,5}")) {
-			erros.add("Série da DPS inválida (até 5 dígitos)");
+		if (!serieValida(d.serie)) {
+			erros.add("Série da DPS deve estar entre 1 e 49999 (faixa de emissão por sistema próprio;"
+					+ " 50000 em diante é do celular e do portal)");
 		}
 		if (d.numero <= 0) {
 			erros.add("Número da DPS inválido");
@@ -1046,6 +1047,16 @@ public class NfseNacionalClient {
 
 	public static String decimal(Double valor) {
 		return BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).toPlainString();
+	}
+
+	/** Faixa oficial de série para emissão por aplicativo próprio (Anexo I): 00001 a 49999. */
+	public static boolean serieValida(String serie) {
+		String s = somenteDigitos(serie);
+		if (!s.matches("\\d{1,5}")) {
+			return false;
+		}
+		int n = Integer.parseInt(s);
+		return n >= 1 && n <= 49999;
 	}
 
 	public static String somenteDigitos(String s) {

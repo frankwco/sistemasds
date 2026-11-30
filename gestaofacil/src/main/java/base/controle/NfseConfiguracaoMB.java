@@ -157,6 +157,11 @@ public class NfseConfiguracaoMB implements Serializable {
 
 	public void salvar() {
 		try {
+			if (!NfseNacionalClient.serieValida(configuracao.getSerieDps())) {
+				ExibirMensagem.exibirMensagemErro("Série da DPS deve estar entre 1 e 49999 (faixa de sistema próprio)."
+						+ " As séries 50000 em diante são do celular e do portal, e a Receita rejeita.");
+				return;
+			}
 			aplicarSenhaDigitada();
 			normalizar();
 			nfseService.salvarConfiguracao(configuracao);
