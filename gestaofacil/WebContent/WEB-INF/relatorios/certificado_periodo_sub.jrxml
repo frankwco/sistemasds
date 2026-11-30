@@ -476,7 +476,7 @@ new DecimalFormat("#,##0.000", new DecimalFormatSymbols (new Locale ("pt", "BR")
 		</band>
 	</detail>
 	<columnFooter>
-		<band height="101" splitType="Stretch">
+		<band height="88" splitType="Stretch">
 			<textField>
 				<reportElement x="290" y="0" width="40" height="15" uuid="6414f3b3-062b-4b68-9243-69246ced70e0"/>
 				<box>
@@ -587,9 +587,9 @@ new DecimalFormat("#,##0.000", new DecimalFormatSymbols (new Locale ("pt", "BR")
 				<textFieldExpression><![CDATA[new DecimalFormat("#,##0.000", new DecimalFormatSymbols (new Locale ("pt", "BR"))).format((($V{TOTALA}== null ?  0:$V{TOTALA})+($V{TOTALE}== null ?  0:$V{TOTALE}) + ($V{TOTALB}== null ?  0:$V{TOTALB})+($V{TOTALA2}== null ?  0:$V{TOTALA2}) + ($V{TOTALA3}== null ?  0:$V{TOTALA3})+ ($V{TOTALA4}== null ?  0:$V{TOTALA4}))).toString()+" ";]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="0" y="32" width="540" height="68" uuid="c5a742b3-15a2-4d5f-8d39-ed542043a9dc"/>
+				<reportElement x="0" y="32" width="540" height="56" uuid="c5a742b3-15a2-4d5f-8d39-ed542043a9dc"/>
 				<textElement textAlignment="Justified" verticalAlignment="Middle" markup="html">
-					<font size="12"/>
+					<font size="11"/>
 				</textElement>
 				<textFieldExpression><![CDATA["Totalizando <style isBold='true'>" + new DecimalFormat("#,##0.000", new DecimalFormatSymbols (new Locale ("pt", "BR"))).format((($V{TOTALA}== null ?  0:$V{TOTALA})+($V{TOTALE}== null ?  0:$V{TOTALE}) + ($V{TOTALB}== null ?  0:$V{TOTALB})+($V{TOTALA2}== null ?  0:$V{TOTALA2}) + ($V{TOTALA3}== null ?  0:$V{TOTALA3})+ ($V{TOTALA4}== null ?  0:$V{TOTALA4}))).toString()+ "</style> quilos de residuos de saúde, coletados e transportados de: "+$P{DADOS}]]></textFieldExpression>
 			</textField>
