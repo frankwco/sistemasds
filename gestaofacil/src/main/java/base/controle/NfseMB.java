@@ -74,6 +74,8 @@ public class NfseMB implements Serializable {
 	/** Motivo da rejeição da nota que está sendo reenviada. */
 	private String motivoRejeicaoAnterior;
 	private final java.util.Map<String, String> cacheNomeReceita = new java.util.HashMap<>();
+	/** Clientes do combo de emissão (mesma lista/ordem da tela de contratos). */
+	private List<Cliente> listaClientes;
 	private NotaFiscalServico notaCancelar;
 	private Integer motivoCancelamento = 1;
 	private String justificativaCancelamento;
@@ -344,6 +346,13 @@ public class NfseMB implements Serializable {
 		motivoRejeicaoAnterior = null;
 		nfseEmissaoService.atualizarPadroesCliente(nota);
 		carregarLocais();
+	}
+
+	public List<Cliente> getListaClientes() {
+		if (listaClientes == null) {
+			listaClientes = daoCliente.listaComStatus(Cliente.class, "cidade.nome, nomeRazaoSocial");
+		}
+		return listaClientes;
 	}
 
 	public List<Cliente> completarCliente(String str) {
