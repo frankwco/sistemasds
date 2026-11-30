@@ -236,9 +236,9 @@
 									effect="fade" var="t" filter="true" filterMatchMode="contains">
 									<f:selectItem itemLabel="Selecione" itemValue="" />
 									<f:selectItems value="#{nfseMB.listaClientes}" var="cur"
-										itemLabel="#{cur.nomeRazaoSocialNomeFantasiaEndereco}" itemValue="#{cur}" />
+										itemLabel="#{nfseMB.rotuloCliente(cur)}" itemValue="#{cur}" />
 									<p:column style="white-space:normal !important;">
-										<h:outputText value="#{t.nomeRazaoSocialNomeFantasiaEndereco}" />
+										<h:outputText value="#{nfseMB.rotuloCliente(t)}" />
 									</p:column>
 									<p:ajax event="itemSelect" listener="#{nfseMB.aoMudarClienteOuCompetencia()}"
 										update="avisos descricao localPrestacao enderecoTomador" process="@this" />

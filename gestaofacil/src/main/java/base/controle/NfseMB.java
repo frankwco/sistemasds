@@ -348,6 +348,39 @@ public class NfseMB implements Serializable {
 		carregarLocais();
 	}
 
+	/**
+	 * Texto do cliente no combo: o mesmo da tela de contratos, com o CPF/CNPJ
+	 * formatado logo depois da razão social.
+	 */
+	public String rotuloCliente(Cliente c) {
+		if (c == null) {
+			return "";
+		}
+		String completo = c.getNomeRazaoSocialNomeFantasiaEndereco();
+		String razao = c.getNomeRazaoSocial() == null ? "" : c.getNomeRazaoSocial();
+		String doc = formatarDocumento(c.getCpfCnpj());
+		if (doc.isEmpty()) {
+			return completo;
+		}
+		if (!razao.isEmpty() && completo.startsWith(razao)) {
+			return razao + " - " + doc + completo.substring(razao.length());
+		}
+		return doc + " - " + completo;
+	}
+
+	/** 00.000.000/0000-00 para CNPJ, 000.000.000-00 para CPF; outro formato fica como está. */
+	public static String formatarDocumento(String documento) {
+		String d = documento == null ? "" : documento.replaceAll("\\D", "");
+		if (d.length() == 14) {
+			return "CNPJ " + d.substring(0, 2) + "." + d.substring(2, 5) + "." + d.substring(5, 8) + "/"
+					+ d.substring(8, 12) + "-" + d.substring(12);
+		}
+		if (d.length() == 11) {
+			return "CPF " + d.substring(0, 3) + "." + d.substring(3, 6) + "." + d.substring(6, 9) + "-" + d.substring(9);
+		}
+		return documento == null ? "" : documento.trim();
+	}
+
 	public List<Cliente> getListaClientes() {
 		if (listaClientes == null) {
 			listaClientes = daoCliente.listaComStatus(Cliente.class, "cidade.nome, nomeRazaoSocial");
