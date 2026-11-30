@@ -246,6 +246,11 @@
 								<i class="fa fa-exclamation-triangle"></i>
 								<span>#{nfseMB.avisoCliente}</span>
 							</h:panelGroup>
+							<h:panelGroup layout="block" styleClass="gf-alert warning" style="margin-top:12px;"
+								rendered="#{nfseMB.avisoConsultaCnpj != null}">
+								<i class="fa fa-exclamation-circle"></i>
+								<span>#{nfseMB.avisoConsultaCnpj}</span>
+							</h:panelGroup>
 							<h:panelGroup layout="block" styleClass="gf-alert info" style="margin-top:12px; display:block;"
 								rendered="#{nfseMB.nomeReceita != null}">
 								<div><i class="fa fa-id-card-o" style="margin-right:6px;"></i>

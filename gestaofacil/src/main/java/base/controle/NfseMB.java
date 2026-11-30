@@ -67,6 +67,8 @@ public class NfseMB implements Serializable {
 	private List<NfseModeloDescricao> modelosDescricao = new ArrayList<>();
 	/** Razão social oficial do CNPJ do cliente da nota (null se igual ou indisponível). */
 	private String nomeReceita;
+	/** Aviso quando a consulta do CNPJ não pôde ser feita. */
+	private String avisoConsultaCnpj;
 	private final java.util.Map<String, String> cacheNomeReceita = new java.util.HashMap<>();
 	private NotaFiscalServico notaCancelar;
 	private Integer motivoCancelamento = 1;
@@ -152,6 +154,7 @@ public class NfseMB implements Serializable {
 	 */
 	private void consultarNomeReceita() {
 		nomeReceita = null;
+		avisoConsultaCnpj = null;
 		if (nota == null || nota.getCliente() == null) {
 			return;
 		}
@@ -159,14 +162,28 @@ public class NfseMB implements Serializable {
 		if (cnpj.length() != 14) {
 			return; // CPF: não há consulta pública; vale o cadastro
 		}
-		String oficial = cacheNomeReceita.containsKey(cnpj) ? cacheNomeReceita.get(cnpj)
-				: util.nfse.ConsultaCnpj.razaoSocial(cnpj);
-		if (oficial != null) {
-			cacheNomeReceita.put(cnpj, oficial);
+		String oficial = cacheNomeReceita.get(cnpj);
+		if (oficial == null) {
+			util.nfse.ConsultaCnpj.Resultado r = util.nfse.ConsultaCnpj.consultar(cnpj);
+			oficial = r.razaoSocial;
+			if (oficial != null) {
+				cacheNomeReceita.put(cnpj, oficial); // falhas não ficam guardadas: tenta de novo
+			} else if (r.naoEncontrado) {
+				avisoConsultaCnpj = "CNPJ " + nota.getCliente().getCpfCnpj() + " não encontrado na base da Receita."
+						+ " Confira o CNPJ no cadastro do cliente; a nota pode ser rejeitada.";
+			} else {
+				avisoConsultaCnpj = "Não foi possível conferir a razão social na Receita agora (consulta de CNPJ"
+						+ " indisponível). A nota vai com o nome do cadastro: " + nota.getCliente().getNomeRazaoSocial()
+						+ ". Se quiser, escolha o cliente de novo para tentar outra vez.";
+			}
 		}
 		if (oficial != null && !util.nfse.ConsultaCnpj.mesmoNome(oficial, nota.getCliente().getNomeRazaoSocial())) {
 			nomeReceita = oficial;
 		}
+	}
+
+	public String getAvisoConsultaCnpj() {
+		return avisoConsultaCnpj;
 	}
 
 	public String getNomeReceita() {
