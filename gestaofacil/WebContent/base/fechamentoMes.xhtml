@@ -561,6 +561,13 @@
 												href="nfse.jsf?fechamento=#{list.id}"
 												title="Emitir NFS-e deste fechamento" />
 										</span>
+										<h:panelGroup rendered="#{nfseFechamentoMB.nota(list.id) != null}">
+											<span class="gf-status-badge #{nfseFechamentoMB.classe(list.id)}"
+												style="align-self:center; #{nfseFechamentoMB.isCancelada(list.id) ? 'background:#ECEFF1;color:#546E7A;' : ''}"
+												title="Situação da NFS-e gerada a partir deste fechamento">
+												<i class="fa fa-file-text-o" style="margin-right:4px;"></i>#{nfseFechamentoMB.rotulo(list.id)}
+											</span>
+										</h:panelGroup>
 									</div>
 								</div>
 
