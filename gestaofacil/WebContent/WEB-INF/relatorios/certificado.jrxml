@@ -81,7 +81,7 @@
 		<band height="233" splitType="Stretch">
 			<image>
 				<reportElement x="0" y="0" width="555" height="233" uuid="5580f4b3-cb01-4a15-8232-d3a78e1cdd64"/>
-				<imageExpression><![CDATA["laudos_jpg_tudo.png"]]></imageExpression>
+				<imageExpression><![CDATA["cabecalho_laudo.jpg"]]></imageExpression>
 			</image>
 		</band>
 	</title>
