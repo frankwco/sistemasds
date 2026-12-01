@@ -142,8 +142,9 @@ public final class DanfseLocal {
 
 		PdfPCell cQr = new PdfPCell();
 		cQr.setPadding(3);
-		com.lowagie.text.Image qr = qrCode(writer, urlConsulta(chave), 62);
+		com.lowagie.text.Image qr = qrCode(writer, urlConsulta(chave), 46);
 		qr.setAlignment(com.lowagie.text.Image.ALIGN_CENTER);
+		qr.setWidthPercentage(0); // mantém o tamanho (sem isso a célula estica o QR)
 		cQr.addElement(qr);
 		Paragraph legenda = new Paragraph("A autenticidade desta NFS-e pode ser verificada pela leitura deste código"
 				+ " QR ou pela consulta da chave de acesso no portal nacional da NFS-e", new Font(bf, 6));
@@ -157,12 +158,13 @@ public final class DanfseLocal {
 		PdfPTable p = bloco("PRESTADOR / FORNECEDOR", 4, fn);
 		campo(p, "CNPJ / CPF / NIF", documento(t(emit, "CNPJ"), t(emit, "CPF")), fn, 1);
 		campo(p, "Indicador Municipal (Inscrição)", vazio(t(prest, "IM")), fn, 1);
-		campo(p, "Telefone", telefone(t(emit, "fone")), fn, 2);
+		// o DANFSe da Receita mostra telefone/e-mail informados na DPS (prest); emit traz o cadastro antigo
+		campo(p, "Telefone", telefone(primeiro(t(prest, "fone"), t(emit, "fone"))), fn, 2);
 		campo(p, "Nome / Nome Empresarial", t(emit, "xNome"), fn, 2);
 		campo(p, "Município / Sigla UF", t(inf, "xLocEmi") + " / " + t(endEmit, "UF"), fn, 1);
 		campo(p, "Código IBGE / CEP", ibge(t(endEmit, "cMun")) + " / " + cep(t(endEmit, "CEP")), fn, 1);
 		campo(p, "Endereço", endereco(endEmit), fn, 2);
-		campo(p, "E-mail", vazio(t(emit, "email")), fn, 2);
+		campo(p, "E-mail", vazio(primeiro(t(prest, "email"), t(emit, "email"))), fn, 2);
 		campo(p, "Simples Nacional na Data de Competência", simples(t(regTrib, "opSimpNac")), fn, 2);
 		campo(p, "Regime de Apuração Tributária pelo SN", regime(t(regTrib, "regApTribSN")), fn, 2);
 		doc.add(p);
@@ -187,7 +189,8 @@ public final class DanfseLocal {
 			campo(tt, "E-mail", vazio(t(toma, "email")), fn, 2);
 			doc.add(tt);
 		}
-		doc.add(aviso("O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO", fn));
+		doc.add(aviso("0".equals(t(dps, "indDest")) ? "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO"
+				: "DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e", fn));
 		if (interm == null) {
 			doc.add(aviso("INTERMEDIÁRIO DA OPERAÇÃO NÃO IDENTIFICADO NA NFS-e", fn));
 		}
@@ -202,7 +205,7 @@ public final class DanfseLocal {
 				fn, 2);
 		campo(s, "Descrição do Código de Tributação Nacional", t(inf, "xTribNac"), fn, 4);
 		PdfPCell desc = celula("Descrição do Serviço", t(cServ, "xDescServ"), fn, 4);
-		desc.setMinimumHeight(70);
+		desc.setMinimumHeight(45);
 		s.addCell(desc);
 		doc.add(s);
 
@@ -219,12 +222,32 @@ public final class DanfseLocal {
 
 		// ================= TRIBUTAÇÃO FEDERAL =================
 		PdfPTable fed = bloco("TRIBUTAÇÃO FEDERAL (EXCETO CBS)", 4, fn);
-		campo(fed, "IRRF", dinheiro(t(tribFed, "vRetIRRF")), fn, 1);
+		campo(fed, "IRRF", dinheiro(t(tribFed, "vRetIRRF")), fn, 2);
 		campo(fed, "Contribuição Previdenciária - Retida", dinheiro(t(tribFed, "vRetCP")), fn, 1);
 		campo(fed, "Contribuições Sociais - Retidas", dinheiro(t(tribFed, "vRetCSLL")), fn, 1);
+		campo(fed, "PIS - Débito Apuração Própria", dinheiro(t(pisCofins, "vPis")), fn, 1);
+		campo(fed, "COFINS - Débito Apuração Própria", dinheiro(t(pisCofins, "vCofins")), fn, 1);
 		campo(fed, "Descrição Contrib. Sociais - Retidas", pisCofins == null ? "-"
-				: retPisCofins(t(pisCofins, "tpRetPisCofins")), fn, 1);
+				: retPisCofins(t(pisCofins, "tpRetPisCofins")), fn, 2);
 		doc.add(fed);
+
+		// ================= IBS/CBS (reforma tributária; vazio enquanto a nota não tiver o grupo) =================
+		PdfPTable ibs = bloco("TRIBUTAÇÃO IBS/CBS", 4, fn);
+		campo(ibs, "CST / cClassTrib", "- / -", fn, 2);
+		campo(ibs, "Indicador de Operação / Código IBGE Incidência / Município Incidência / Sigla UF", "- / - / - / -", fn, 2);
+		campo(ibs, "Exclusões e Reduções da Base de Cálculo", "R$ 0,00", fn, 1);
+		campo(ibs, "Base de Cálculo Após Exclusões e Reduções", "-", fn, 1);
+		campo(ibs, "Red. Alíquota IBS / Red. Alíquota CBS", "- / - / -", fn, 1);
+		campo(ibs, "Alíquota - IBS UF / IBS Mun", "- / -", fn, 1);
+		campo(ibs, "Alíq. Efetiva Municipal - IBS", "-", fn, 1);
+		campo(ibs, "Valor Apurado Municipal - IBS", "-", fn, 1);
+		campo(ibs, "Alíq. Efetiva Estadual - IBS", "-", fn, 1);
+		campo(ibs, "Valor Apurado Estadual - IBS", "-", fn, 1);
+		campo(ibs, "Valor Total Apurado - IBS", "-", fn, 1);
+		campo(ibs, "Alíquota - CBS", "-", fn, 1);
+		campo(ibs, "Alíquota Efetiva - CBS", "-", fn, 1);
+		campo(ibs, "Valor Total Apurado - CBS", "-", fn, 1);
+		doc.add(ibs);
 
 		// ================= VALOR TOTAL =================
 		Element descCI = filho(valDps, "vDescCondIncond");
@@ -233,7 +256,9 @@ public final class DanfseLocal {
 		campo(v, "Desconto Incondicionado", dinheiro(t(descCI, "vDescIncond")), fn, 1);
 		campo(v, "Desconto Condicionado", dinheiro(t(descCI, "vDescCond")), fn, 1);
 		campo(v, "Total das Retenções (ISSQN / Federais)", dinheiro(t(valNfse, "vTotalRet")), fn, 1);
-		PdfPCell liq = celula("Valor Líquido da NFS-e", dinheiro(t(valNfse, "vLiq")), fn, 4);
+		campo(v, "Valor Líquido da NFS-e", dinheiro(t(valNfse, "vLiq")), fn, 2);
+		campo(v, "Total do IBS/CBS", "R$ 0,00", fn, 1);
+		PdfPCell liq = celula("Valor Líquido da NFS-e + IBS/CBS", dinheiro(t(valNfse, "vLiq")), fn, 1);
 		liq.setBackgroundColor(CINZA);
 		v.addCell(liq);
 		doc.add(v);
@@ -241,13 +266,7 @@ public final class DanfseLocal {
 		// ================= INFORMAÇÕES COMPLEMENTARES =================
 		PdfPTable ic = bloco("INFORMAÇÕES COMPLEMENTARES", 1, fn);
 		StringBuilder info = new StringBuilder();
-		String pSn = t(filho(trib, "totTrib"), "pTotTribSN");
-		if (!pSn.isEmpty()) {
-			info.append("Valor percentual aproximado do total dos tributos da alíquota do Simples Nacional: ")
-					.append(percentual(pSn));
-		} else {
-			info.append("Totais aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: -; Estaduais: -; Municipais: -;");
-		}
+		info.append("Totais aproximados dos Tributos cfe. Lei nº 12.741/2012: Federais: -; Estaduais: -; Municipais: -;");
 		String compl = t(filho(serv, "infoCompl"), "xInfComp");
 		if (!compl.isEmpty()) {
 			info.append("\n").append(compl);
@@ -257,8 +276,27 @@ public final class DanfseLocal {
 		ic.addCell(ci);
 		doc.add(ic);
 
-		// borda da página (1 pt)
+		// canhoto no rodapé, como no DANFSe da Receita
 		PdfContentByte cb = writer.getDirectContent();
+		PdfPTable canhoto = new PdfPTable(new float[] { 5, 5, 10 });
+		canhoto.setTotalWidth(PageSize.A4.getWidth() - 28);
+		PdfPCell c1 = celula("DATA CIENTIFICAÇÃO:", " ", fn, 1);
+		c1.setMinimumHeight(28);
+		canhoto.addCell(c1);
+		canhoto.addCell(celula("IDENTIFICAÇÃO E ASSINATURA", " ", fn, 1));
+		canhoto.addCell(celula("Nº NFS-e / CHAVE NFS-e", t(inf, "nNFSe") + " / " + chave, fn, 1));
+		canhoto.completeRow();
+		float alturaCanhoto = canhoto.getTotalHeight();
+		if (writer.getVerticalPosition(true) - 8 > 14 + alturaCanhoto) {
+			canhoto.writeSelectedRows(0, -1, 14, 14 + alturaCanhoto, cb);
+		} else {
+			// descrição longa: o canhoto vai logo depois do conteúdo (pode passar para a página 2)
+			canhoto.setWidthPercentage(100);
+			canhoto.setSpacingBefore(6);
+			doc.add(canhoto);
+		}
+
+		// borda da página (1 pt)
 		cb.setLineWidth(1f);
 		cb.rectangle(6, 6, PageSize.A4.getWidth() - 12, PageSize.A4.getHeight() - 12);
 		cb.stroke();
@@ -525,6 +563,10 @@ public final class DanfseLocal {
 			sb.append(", ").append(bairro);
 		}
 		return sb.length() == 0 ? "-" : sb.toString();
+	}
+
+	private static String primeiro(String a, String b) {
+		return a != null && !a.isEmpty() ? a : b;
 	}
 
 	private static String vazio(String s) {
