@@ -524,6 +524,9 @@ public class NfseNacionalClient {
 		if (d.competencia == null) {
 			erros.add("Competência não informada");
 		}
+		if (d.retencaoIssqn < 1 || d.retencaoIssqn > 3) {
+			erros.add("Informe se o ISS é retido ou não");
+		}
 		// Anexo I: ME/EPP nunca pode informar indTotTrib; Não Optante não pode
 		// informar indTotTrib nem pTotTribSN. Só o MEI pode usar indTotTrib.
 		if (d.opcaoSimplesNacional == 3

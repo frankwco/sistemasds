@@ -39,6 +39,9 @@ public class NfseEmissaoService implements Serializable {
 	 * pode ser consultada depois com {@link #consultarSituacao}).
 	 */
 	public NotaFiscalServico emitir(NotaFiscalServico nota) throws NfseException {
+		if (nota.getRetencaoIssqn() == null) {
+			throw new NfseException("Informe se o ISS é retido ou não.");
+		}
 		NfseConfiguracao cfg = nfseService.carregarConfiguracao();
 		NfseNacionalClient client = criarCliente(cfg);
 
@@ -325,7 +328,7 @@ public class NfseEmissaoService implements Serializable {
 
 		d.valorServico = nota.getValor();
 		d.tributacaoIssqn = valor(cfg.getTributacaoIssqn(), 1);
-		d.retencaoIssqn = valor(nota.getRetencaoIssqn(), 1);
+		d.retencaoIssqn = nota.getRetencaoIssqn() == null ? 0 : nota.getRetencaoIssqn();
 		d.aliquotaIss = nota.getAliquotaIss();
 		d.percentualTributosSimples = nota.getPercentualTributosSimples();
 		return d;
@@ -355,7 +358,7 @@ public class NfseEmissaoService implements Serializable {
 		n.setValor(valor == null ? 0. : valor);
 		n.setCodigoTributacaoNacional(cfg.getCodigoTributacaoNacional());
 		n.setCodigoTributacaoMunicipal(cfg.getCodigoTributacaoMunicipal());
-		n.setRetencaoIssqn(cfg.getRetencaoIssqnPadrao());
+		n.setRetencaoIssqn(null); // o usuário precisa escolher em cada nota se o ISS é retido
 		n.setAliquotaIss(cfg.getAliquotaIss());
 		aplicarAliquotasDoMes(n);
 		atualizarPadroesCliente(n);

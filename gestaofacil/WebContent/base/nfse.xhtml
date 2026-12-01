@@ -422,8 +422,10 @@
 									style="display:block;width:100%" inputStyle="width:100%" />
 							</div>
 							<div class="gf-form-item">
-								<label>ISS retido?</label>
-								<p:selectOneMenu style="width:100%" value="#{nfseMB.nota.retencaoIssqn}">
+								<label>ISS retido? *</label>
+								<p:selectOneMenu style="width:100%" value="#{nfseMB.nota.retencaoIssqn}"
+									required="true" requiredMessage="Informe se o ISS é retido ou não">
+									<f:selectItem itemLabel="Selecione..." itemValue="" noSelectionOption="true" />
 									<f:selectItem itemLabel="Não retido" itemValue="1" />
 									<f:selectItem itemLabel="Retido pelo tomador" itemValue="2" />
 								</p:selectOneMenu>
