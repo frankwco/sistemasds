@@ -177,8 +177,9 @@
 										onclick="gfCopiarChave('#{list.chaveAcesso}', this); return false;" />
 								</span>
 								<span class="btn-purple-modern">
-									<p:commandButton icon="fa fa-file-pdf-o" title="Baixar PDF (DANFSe)"
-										rendered="#{list.emitida}" ajax="false">
+									<p:commandButton icon="fa fa-file-pdf-o"
+										title="#{list.cancelada ? 'Baixar PDF (com marca de CANCELADA)' : 'Baixar PDF (DANFSe)'}"
+										rendered="#{list.emitida or (list.cancelada and list.chaveAcesso != null)}" ajax="false">
 										<p:fileDownload value="#{nfseMB.baixarPdf(list)}" />
 									</p:commandButton>
 								</span>

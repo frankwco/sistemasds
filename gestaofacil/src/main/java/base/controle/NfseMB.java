@@ -578,7 +578,8 @@ public class NfseMB implements Serializable {
 		try {
 			NfseEmissaoService.PdfNota pdf = nfseEmissaoService.obterPdf(n);
 			return new DefaultStreamedContent(new ByteArrayInputStream(pdf.conteudo), "application/pdf",
-					"NFSe-" + (n.getNumeroNfse() != null ? n.getNumeroNfse() : n.getChaveAcesso()) + ".pdf");
+					"NFSe-" + (n.getNumeroNfse() != null ? n.getNumeroNfse() : n.getChaveAcesso())
+							+ (n.isCancelada() ? "-CANCELADA" : "") + ".pdf");
 		} catch (NfseException e) {
 			ExibirMensagem.exibirMensagemErro(e.getMessage());
 			return null;
