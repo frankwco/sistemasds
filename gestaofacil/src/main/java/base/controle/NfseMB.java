@@ -577,9 +577,6 @@ public class NfseMB implements Serializable {
 	public StreamedContent baixarPdf(NotaFiscalServico n) {
 		try {
 			NfseEmissaoService.PdfNota pdf = nfseEmissaoService.obterPdf(n);
-			if (pdf.geradoPeloSistema) {
-				System.err.println("[NFS-e] DANFSe da Receita indisponível, PDF gerado pelo sistema: " + pdf.motivo);
-			}
 			return new DefaultStreamedContent(new ByteArrayInputStream(pdf.conteudo), "application/pdf",
 					"NFSe-" + (n.getNumeroNfse() != null ? n.getNumeroNfse() : n.getChaveAcesso()) + ".pdf");
 		} catch (NfseException e) {

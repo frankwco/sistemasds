@@ -145,19 +145,15 @@ public class NfseEmissaoService implements Serializable {
 	}
 
 	/**
-	 * Tenta o DANFSe oficial da Receita; se o serviço falhar, gera o PDF a partir
-	 * do XML oficial da nota guardado no sistema.
+	 * Gera o DANFSe a partir do XML oficial da nota (NT 008/2026: a API de
+	 * DANFSe da Receita foi suspensa em 03/08/2026 e o PDF passou a ser
+	 * responsabilidade do emitente). Só tenta a API se a nota não tiver XML.
 	 */
 	public PdfNota obterPdf(NotaFiscalServico nota) throws NfseException {
 		PdfNota pdf = new PdfNota();
-		try {
+		if (nota.getXmlNfse() == null || nota.getXmlNfse().isEmpty()) {
 			pdf.conteudo = baixarDanfse(nota);
 			return pdf;
-		} catch (NfseException e) {
-			if (nota.getXmlNfse() == null || nota.getXmlNfse().isEmpty()) {
-				throw e;
-			}
-			pdf.motivo = e.getMessage();
 		}
 		try {
 			String municipio = nota.getCliente() != null && nota.getCliente().getCidade() != null
@@ -166,8 +162,7 @@ public class NfseEmissaoService implements Serializable {
 			pdf.geradoPeloSistema = true;
 			return pdf;
 		} catch (Exception ex) {
-			throw new NfseException("O PDF da Receita não veio (" + pdf.motivo + ") e não foi possível gerá-lo a partir"
-					+ " do XML: " + ex.getMessage(), ex);
+			throw new NfseException("Não foi possível gerar o PDF a partir do XML da nota: " + ex.getMessage(), ex);
 		}
 	}
 
