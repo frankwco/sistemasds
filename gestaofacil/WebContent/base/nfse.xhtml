@@ -169,8 +169,13 @@
 							</h:panelGroup>
 						</p:column>
 
-						<p:column headerText="Ações" width="200">
+						<p:column headerText="Ações" width="230">
 							<div class="action-btn-icons">
+								<span class="btn-secondary-modern">
+									<p:commandButton icon="fa fa-copy" title="Copiar chave de acesso" type="button"
+										rendered="#{not empty list.chaveAcesso}"
+										onclick="gfCopiarChave('#{list.chaveAcesso}', this); return false;" />
+								</span>
 								<span class="btn-purple-modern">
 									<p:commandButton icon="fa fa-file-pdf-o" title="Baixar PDF (DANFSe)"
 										rendered="#{list.emitida}" ajax="false">
@@ -482,7 +487,11 @@
 						<p><strong>Situação:</strong> #{nfseMB.notaSelecionada.situacao}
 							#{nfseMB.notaSelecionada.ambiente == 2 ? '(ambiente de testes)' : ''}</p>
 						<p><strong>Nº NFS-e:</strong> #{nfseMB.notaSelecionada.numeroNfse}</p>
-						<p><strong>Chave de acesso:</strong> #{nfseMB.notaSelecionada.chaveAcesso}</p>
+						<p><strong>Chave de acesso:</strong> #{nfseMB.notaSelecionada.chaveAcesso}
+							<p:commandButton value=" Copiar" icon="fa fa-copy" type="button"
+								rendered="#{not empty nfseMB.notaSelecionada.chaveAcesso}"
+								style="margin-left:8px;padding:0 4px;"
+								onclick="gfCopiarChave('#{nfseMB.notaSelecionada.chaveAcesso}', this); return false;" /></p>
 						<p><strong>DPS:</strong> série #{nfseMB.notaSelecionada.serieDps}, nº #{nfseMB.notaSelecionada.numeroDps}</p>
 						<p><strong>Emitida por:</strong> #{nfseMB.notaSelecionada.usuarioEmissao}</p>
 						<p><strong>Descrição:</strong> #{nfseMB.notaSelecionada.descricaoServico}</p>
@@ -560,6 +569,40 @@
 					</div>
 				</h:form>
 			</p:dialog>
+
+			<script type="text/javascript">
+				/* Copia a chave de acesso. navigator.clipboard só funciona em HTTPS/localhost;
+				   no HTTP do servidor usa o método antigo (textarea + execCommand). */
+				function gfCopiarChave(chave, botao) {
+					function ok() {
+						var icone = $(botao).find('.ui-icon, .fa').first();
+						icone.removeClass('fa-copy').addClass('fa-check');
+						$(botao).attr('title', 'Chave copiada!');
+						setTimeout(function() {
+							icone.removeClass('fa-check').addClass('fa-copy');
+							$(botao).attr('title', 'Copiar chave de acesso');
+						}, 1500);
+					}
+					function antigo() {
+						var t = document.createElement('textarea');
+						t.value = chave;
+						t.setAttribute('readonly', '');
+						t.style.position = 'fixed';
+						t.style.top = '-1000px';
+						document.body.appendChild(t);
+						t.select();
+						var copiou = false;
+						try { copiou = document.execCommand('copy'); } catch (e) {}
+						document.body.removeChild(t);
+						if (copiou) { ok(); } else { window.prompt('Copie a chave (Ctrl+C):', chave); }
+					}
+					if (navigator.clipboard &amp;&amp; window.isSecureContext) {
+						navigator.clipboard.writeText(chave).then(ok, antigo);
+					} else {
+						antigo();
+					}
+				}
+			</script>
 
 			<h:panelGroup rendered="#{nfseMB.abrirDialogAoCarregar}">
 				<script type="text/javascript">
