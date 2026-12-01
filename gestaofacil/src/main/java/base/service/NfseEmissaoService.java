@@ -135,6 +135,42 @@ public class NfseEmissaoService implements Serializable {
 		return nfseService.salvarNota(nota);
 	}
 
+	/** PDF da nota e de onde ele veio. */
+	public static class PdfNota implements java.io.Serializable {
+		private static final long serialVersionUID = 1L;
+		public byte[] conteudo;
+		/** true = gerado pelo sistema a partir do XML (o da Receita não veio). */
+		public boolean geradoPeloSistema;
+		public String motivo;
+	}
+
+	/**
+	 * Tenta o DANFSe oficial da Receita; se o serviço falhar, gera o PDF a partir
+	 * do XML oficial da nota guardado no sistema.
+	 */
+	public PdfNota obterPdf(NotaFiscalServico nota) throws NfseException {
+		PdfNota pdf = new PdfNota();
+		try {
+			pdf.conteudo = baixarDanfse(nota);
+			return pdf;
+		} catch (NfseException e) {
+			if (nota.getXmlNfse() == null || nota.getXmlNfse().isEmpty()) {
+				throw e;
+			}
+			pdf.motivo = e.getMessage();
+		}
+		try {
+			String municipio = nota.getCliente() != null && nota.getCliente().getCidade() != null
+					? nota.getCliente().getCidade().getNome() : null;
+			pdf.conteudo = util.nfse.DanfseLocal.gerar(nota.getXmlNfse(), municipio, nota.isCancelada());
+			pdf.geradoPeloSistema = true;
+			return pdf;
+		} catch (Exception ex) {
+			throw new NfseException("O PDF da Receita não veio (" + pdf.motivo + ") e não foi possível gerá-lo a partir"
+					+ " do XML: " + ex.getMessage(), ex);
+		}
+	}
+
 	public byte[] baixarDanfse(NotaFiscalServico nota) throws NfseException {
 		if (nota.getChaveAcesso() == null) {
 			throw new NfseException("Esta nota não possui chave de acesso (não foi emitida).");

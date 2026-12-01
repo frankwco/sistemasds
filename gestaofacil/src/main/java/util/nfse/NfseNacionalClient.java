@@ -776,7 +776,32 @@ public class NfseNacionalClient {
 
 	/** Baixa o PDF (DANFSe) da nota pela chave de acesso. */
 	public byte[] baixarDanfse(String chaveAcesso) throws NfseException {
-		RespostaHttp r = requisitar("GET", urlAdn() + "/danfse/" + chaveAcesso, null, "application/pdf");
+		// o serviço de DANFSe da Receita costuma devolver 502/503 por instantes:
+		// tenta até 3 vezes antes de desistir
+		RespostaHttp r = null;
+		NfseException falha = null;
+		for (int tentativa = 1; tentativa <= 3; tentativa++) {
+			try {
+				r = requisitar("GET", urlAdn() + "/danfse/" + chaveAcesso, null, "application/pdf");
+				falha = null;
+				if (r.status < 500) {
+					break;
+				}
+			} catch (NfseFalhaComunicacaoException e) {
+				falha = e;
+			}
+			if (tentativa < 3) {
+				try {
+					Thread.sleep(1500L * tentativa);
+				} catch (InterruptedException ie) {
+					Thread.currentThread().interrupt();
+					break;
+				}
+			}
+		}
+		if (falha != null) {
+			throw falha;
+		}
 		if (r.status != 200 || r.corpo.length < 5 || !new String(r.corpo, 0, 4, StandardCharsets.ISO_8859_1).equals("%PDF")) {
 			throw new NfseException("Não foi possível obter o PDF da NFS-e (HTTP " + r.status + ")."
 					+ (r.status == 404 ? " O PDF sai do Ambiente de Dados Nacional, que recebe a nota alguns"
