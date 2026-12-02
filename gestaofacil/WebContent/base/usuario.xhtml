@@ -19,6 +19,37 @@
 
 		<ui:define name="conteudo">
 
+		<style type="text/css">
+			/* ── Permissões de acesso (dialog de usuário) ── */
+			.gf-perm-titulo {
+				width: 100%; font-weight: 700; font-size: 13px; color: #1565C0;
+				padding-bottom: 6px; border-bottom: 1px solid #e3eaf2;
+			}
+			.gf-perm-titulo .fa { margin-right: 6px; }
+			.gf-perm-grid {
+				width: 100%; display: grid; gap: 10px;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+			@media (max-width: 700px) { .gf-perm-grid { grid-template-columns: 1fr; } }
+			.gf-perm-item {
+				display: flex; align-items: center; gap: 8px;
+				padding: 8px 10px; border: 1px solid #e3eaf2; border-radius: 10px;
+				background: #f8fafc;
+			}
+			.gf-perm-icone {
+				width: 30px; height: 30px; line-height: 30px; text-align: center;
+				border-radius: 8px; background: #e3f0fd; color: #1565C0; font-size: 15px;
+				flex-shrink: 0;
+			}
+			.gf-perm-nome { font-size: 13px; font-weight: 600; color: #263238; }
+			.gf-perm-info { color: #90a4ae; cursor: help; margin-right: auto; }
+			.gf-perm-info:hover { color: #1565C0; }
+			.gf-perm-item .ui-selectbooleanbutton { width: 64px; flex-shrink: 0; border-radius: 8px; }
+			.gf-perm-item .ui-selectbooleanbutton.ui-state-active {
+				background: #2e7d32 !important; border-color: #2e7d32 !important; color: #fff !important;
+			}
+		</style>
+
 		<div class="gf-page">
 
 			<!-- ═══ HERO BANNER ═══ -->
@@ -110,49 +141,46 @@
 						</div>
 
 						<div class="gf-perm-titulo"><i class="fa fa-shield"></i> Permissões de acesso</div>
-						<div class="gf-perm-list">
+						<div class="gf-perm-grid">
 							<div class="gf-perm-item">
 								<i class="fa fa-desktop gf-perm-icone"></i>
-								<div class="gf-perm-texto">
-									<strong>Entrar no sistema web (administrador)</strong>
-									<span>Pode fazer login neste painel. No aplicativo, também libera o módulo Financeiro (cobrança por WhatsApp).</span>
-								</div>
+								<span class="gf-perm-nome">Sistema web</span>
+								<i class="fa fa-question-circle gf-perm-info"
+									title="Pode entrar neste painel (administrador). No aplicativo, também libera o Financeiro (cobrança por WhatsApp)."></i>
 								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoSistema}"
-									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+									onLabel="Sim" offLabel="Não" />
 							</div>
 
 							<div class="gf-perm-item">
 								<i class="fa fa-mobile gf-perm-icone"></i>
-								<div class="gf-perm-texto">
-									<strong>Usar o aplicativo de coleta</strong>
-									<span>Indica que este usuário trabalha pelo aplicativo no celular.</span>
-								</div>
+								<span class="gf-perm-nome">Aplicativo de coleta</span>
+								<i class="fa fa-question-circle gf-perm-info"
+									title="Indica que este usuário trabalha pelo aplicativo no celular."></i>
 								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoApp}"
-									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+									onLabel="Sim" offLabel="Não" />
 							</div>
 
 							<div class="gf-perm-item">
 								<i class="fa fa-truck gf-perm-icone"></i>
-								<div class="gf-perm-texto">
-									<strong>Ver coletas de todos os veículos no app</strong>
-									<span>Na lista de coletas do dia do aplicativo, vê as de todos os veículos. Se "Não", vê só as do veículo selecionado.</span>
-								</div>
+								<span class="gf-perm-nome">Coletas de todos os veículos</span>
+								<i class="fa fa-question-circle gf-perm-info"
+									title="Sim: no aplicativo, vê as coletas do dia de todos os veículos. Não: vê só as do veículo selecionado."></i>
 								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoTotal}"
-									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+									onLabel="Sim" offLabel="Não" />
 							</div>
 
 							<div class="gf-perm-item">
 								<i class="fa fa-id-badge gf-perm-icone"></i>
-								<div class="gf-perm-texto">
-									<strong>É motorista</strong>
-									<span>Aparece na lista de motoristas e permite informar os dados da CNH.</span>
-								</div>
+								<span class="gf-perm-nome">Motorista</span>
+								<i class="fa fa-question-circle gf-perm-info"
+									title="Aparece na lista de motoristas e permite informar os dados da CNH."></i>
 								<p:selectBooleanButton value="#{usuarioMB.usuario.motorista}"
-									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times">
+									onLabel="Sim" offLabel="Não">
 									<p:ajax update=":frmModalSalvar:pnlMotorista" />
 								</p:selectBooleanButton>
 							</div>
 						</div>
+						<p:tooltip globalSelector=".gf-perm-info" position="top" />
 
 						<p:outputPanel id="pnlMotorista">
 							<h:panelGroup rendered="#{usuarioMB.usuario.motorista}">
