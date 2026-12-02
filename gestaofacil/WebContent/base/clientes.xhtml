@@ -871,7 +871,7 @@
 								<p:column headerText="Pagamento" width="60"
 									filterBy="#{list.informacaoFinanceira.formaCobrancaRecebimento}"
 									filterMatchMode="contains">
-									<h:outputText
+									<h:outputText escape="false"
 										value="#{list.informacaoFinanceira.formaCobrancaRecebimento}" />
 								</p:column>
 
