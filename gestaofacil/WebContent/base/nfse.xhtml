@@ -169,12 +169,17 @@
 							</h:panelGroup>
 						</p:column>
 
-						<p:column headerText="Ações" width="230">
+						<p:column headerText="Ações" width="260">
 							<div class="action-btn-icons">
 								<span class="btn-secondary-modern">
 									<p:commandButton icon="fa fa-copy" title="Copiar chave de acesso" type="button"
 										rendered="#{not empty list.chaveAcesso}"
 										onclick="gfCopiarChave('#{list.chaveAcesso}', this); return false;" />
+								</span>
+								<span class="btn-primary-modern">
+									<p:commandButton icon="fa fa-external-link" title="Consultar no portal da Receita (abre em nova aba)"
+										type="button" rendered="#{not empty list.chaveAcesso and list.ambiente != 2}"
+										onclick="window.open('#{nfseMB.urlConsulta(list.chaveAcesso)}', '_blank', 'noopener'); return false;" />
 								</span>
 								<span class="btn-purple-modern">
 									<p:commandButton icon="fa fa-file-pdf-o"
@@ -492,7 +497,11 @@
 							<p:commandButton value=" Copiar" icon="fa fa-copy" type="button"
 								rendered="#{not empty nfseMB.notaSelecionada.chaveAcesso}"
 								style="margin-left:8px;padding:0 4px;"
-								onclick="gfCopiarChave('#{nfseMB.notaSelecionada.chaveAcesso}', this); return false;" /></p>
+								onclick="gfCopiarChave('#{nfseMB.notaSelecionada.chaveAcesso}', this); return false;" />
+							<p:commandButton value=" Consultar na Receita" icon="fa fa-external-link" type="button"
+								rendered="#{not empty nfseMB.notaSelecionada.chaveAcesso and nfseMB.notaSelecionada.ambiente != 2}"
+								style="margin-left:4px;padding:0 4px;"
+								onclick="window.open('#{nfseMB.urlConsulta(nfseMB.notaSelecionada.chaveAcesso)}', '_blank', 'noopener'); return false;" /></p>
 						<p><strong>DPS:</strong> série #{nfseMB.notaSelecionada.serieDps}, nº #{nfseMB.notaSelecionada.numeroDps}</p>
 						<p><strong>Emitida por:</strong> #{nfseMB.notaSelecionada.usuarioEmissao}</p>
 						<p><strong>Descrição:</strong> #{nfseMB.notaSelecionada.descricaoServico}</p>

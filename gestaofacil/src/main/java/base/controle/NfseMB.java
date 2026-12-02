@@ -574,6 +574,11 @@ public class NfseMB implements Serializable {
 				"application/xml", nome);
 	}
 
+	/** Link da consulta pública da nota no portal nacional (o mesmo do QR Code do PDF). */
+	public String urlConsulta(String chave) {
+		return util.nfse.DanfseLocal.urlConsulta(chave);
+	}
+
 	public StreamedContent baixarPdf(NotaFiscalServico n) {
 		try {
 			NfseEmissaoService.PdfNota pdf = nfseEmissaoService.obterPdf(n);
