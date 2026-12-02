@@ -51,8 +51,13 @@ public class EnviarEmailPromocional {
 			prop.put("mail.smtp.host", EnviarEmail.SMTP_HOST);
 			prop.put("mail.smtp.port", EnviarEmail.SMTP_PORTA);
 			prop.put("mail.smtp.auth", "true");
-			prop.put("mail.smtp.socketFactory.port", EnviarEmail.SMTP_PORTA);
-			prop.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
+			// Porta 587 = conexão em texto puro que vira TLS com STARTTLS. Sem isto,
+			// usuário/senha e e-mails trafegavam sem criptografia (o socketFactory SSL
+			// que os outros envios configuram não tem efeito nesta porta).
+			prop.put("mail.smtp.starttls.enable", "true");
+			prop.put("mail.smtp.starttls.required", "true");
+			prop.put("mail.smtp.ssl.protocols", "TLSv1.2 TLSv1.3");
+			prop.put("mail.smtp.ssl.trust", EnviarEmail.SMTP_HOST);
 			prop.put("mail.smtp.connectiontimeout", "20000");
 			prop.put("mail.smtp.timeout", "30000");
 			prop.put("mail.smtp.writetimeout", "30000");
