@@ -56,6 +56,8 @@ public class NfseMB implements Serializable {
 	private NfseConfiguracao configuracao;
 	private NotaFiscalServico nota;
 	private NotaFiscalServico notaSelecionada;
+	/** Nota recém-autorizada cujo PDF é baixado automaticamente logo após a emissão. */
+	private NotaFiscalServico notaParaPdf;
 	private List<NotaFiscalServico> listaNotas = new ArrayList<>();
 	private Integer mesFiltro;
 	private Integer anoFiltro;
@@ -458,6 +460,10 @@ public class NfseMB implements Serializable {
 				ExibirMensagem.exibirMensagem("NFS-e " + (nota.getNumeroNfse() == null ? "" : "nº " + nota.getNumeroNfse() + " ")
 						+ "emitida com sucesso!");
 				PrimeFaces.current().executeScript("PF('dlgEmitirNfse').hide();");
+				// baixa o PDF da nota autorizada (o download precisa de uma requisição não-ajax)
+				notaParaPdf = nota;
+				PrimeFaces.current().executeScript(
+						"setTimeout(function(){ document.getElementById('frmPdfAuto:btnPdfAuto').click(); }, 400);");
 				novaNota();
 			} else {
 				ExibirMensagem.exibirMensagemErro("Nota rejeitada pela Sefin Nacional: " + nota.getMensagemRetorno());
@@ -577,6 +583,13 @@ public class NfseMB implements Serializable {
 	/** Link da consulta pública da nota no portal nacional (o mesmo do QR Code do PDF). */
 	public String urlConsulta(String chave) {
 		return util.nfse.DanfseLocal.urlConsulta(chave);
+	}
+
+	/** PDF da nota que acabou de ser autorizada (chamado pelo botão oculto frmPdfAuto). */
+	public StreamedContent baixarPdfEmitida() {
+		NotaFiscalServico n = notaParaPdf;
+		notaParaPdf = null;
+		return n == null ? null : baixarPdf(n);
 	}
 
 	public StreamedContent baixarPdf(NotaFiscalServico n) {

@@ -4,7 +4,8 @@
 	xmlns:h="http://java.sun.com/jsf/html"
 	xmlns:ui="http://java.sun.com/jsf/facelets"
 	xmlns:p="http://primefaces.org/ui"
-	xmlns:f="http://java.sun.com/jsf/core">
+	xmlns:f="http://java.sun.com/jsf/core"
+	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
 
 <h:body id="entirePage">
 	<ui:composition
@@ -353,10 +354,13 @@
 							</div>
 							<div class="gf-form-item">
 								<label><i class="fa fa-usd" style="margin-right:6px;color:#1565C0;"></i>Valor do serviço (R$) *</label>
-								<p:inputNumber value="#{nfseMB.nota.valor}" decimalPlaces="2"
-									decimalSeparator="," thousandSeparator="." required="true"
-									requiredMessage="Informe o valor"
-									style="display:block;width:100%" inputStyle="width:100%" />
+								<p:inputText value="#{nfseMB.nota.valor}" styleClass="gf-moeda"
+									required="true" requiredMessage="Informe o valor"
+									converterMessage="Valor inválido. Use, por exemplo, 2.650,00"
+									placeholder="0,00" style="width:100%;text-align:right;"
+									pt:inputmode="decimal" pt:autocomplete="off">
+									<f:convertNumber pattern="#,##0.00" locale="pt_BR" />
+								</p:inputText>
 							</div>
 						</div>
 
@@ -471,7 +475,7 @@
 									actionListener="#{nfseMB.emitir()}"
 									update=":frmEmitir :frmTabela :dlgInformacao">
 									<p:confirm header="Confirmação"
-										message="Confirma a emissão da NFS-e? Depois de emitida, só é possível cancelar no portal nfse.gov.br." />
+										message="Confirma a emissão da NFS-e? Depois de autorizada, o PDF é baixado automaticamente." />
 								</p:commandButton>
 							</span>
 							<span class="btn-secondary-modern">
@@ -482,6 +486,13 @@
 					</div>
 				</h:form>
 			</p:dialog>
+
+			<!-- PDF baixado automaticamente quando a nota é autorizada (ver NfseMB.emitir) -->
+			<h:form id="frmPdfAuto" style="display:none;">
+				<p:commandButton id="btnPdfAuto" ajax="false" value="PDF">
+					<p:fileDownload value="#{nfseMB.baixarPdfEmitida()}" />
+				</p:commandButton>
+			</h:form>
 
 			<!-- ═══ DIALOG: Detalhes ═══ -->
 			<p:dialog header="Detalhes da NFS-e" widgetVar="dlgDetalhes" modal="true"
