@@ -66,22 +66,16 @@
 							<h:outputText value="#{list.permissao}" />
 						</p:column>
 
-						<p:column headerText="Ações" width="220">
-							<div class="action-btn-group">
-								<span class="btn-teal-modern">
-									<p:commandButton icon="fa fa-key" value=" Permissões"
-										update=":formTabelaPermissoes" title="Conceder Permissões"
-										oncomplete="PF('dlgPermissoes').show();"
-										actionListener="#{usuarioMB.preencherPermissoes(list)}" />
-								</span>
+						<p:column headerText="Ações" width="90">
+							<div class="action-btn-icons">
 								<span class="btn-primary-modern">
-									<p:commandButton icon="fa fa-pencil" value=" Alterar"
-										update=":frmModalSalvar" title="Alterar"
+									<p:commandButton icon="fa fa-pencil" title="Alterar"
+										update=":frmModalSalvar"
 										oncomplete="PF('dlgUsuario').show();"
 										actionListener="#{usuarioMB.preencherLista(list)}" />
 								</span>
 								<span class="btn-danger-modern">
-									<p:commandButton icon="fa fa-trash-o" value=" Excluir"
+									<p:commandButton icon="fa fa-trash-o"
 										actionListener="#{usuarioMB.inativar(list)}" title="Excluir"
 										update=":frmTabela :dlgInformacao" alt="Excluir">
 										<p:confirm header="Confirmação" message="Deseja excluir?" />
@@ -115,30 +109,49 @@
 								value="#{usuarioMB.usuario.email}" />
 						</div>
 
-						<div class="gf-form-item">
-							<label><i class="fa fa-desktop" style="margin-right:6px;color:#1565C0;"></i>Acesso ao Sistema Web?</label>
-							<p:selectBooleanButton value="#{usuarioMB.usuario.acessoSistema}"
-								onLabel="Sim" offLabel="Não" style="width:60px" />
-						</div>
+						<div class="gf-perm-titulo"><i class="fa fa-shield"></i> Permissões de acesso</div>
+						<div class="gf-perm-list">
+							<div class="gf-perm-item">
+								<i class="fa fa-desktop gf-perm-icone"></i>
+								<div class="gf-perm-texto">
+									<strong>Entrar no sistema web (administrador)</strong>
+									<span>Pode fazer login neste painel. No aplicativo, também libera o módulo Financeiro (cobrança por WhatsApp).</span>
+								</div>
+								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoSistema}"
+									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+							</div>
 
-						<div class="gf-form-item">
-							<label><i class="fa fa-mobile" style="margin-right:6px;color:#1565C0;"></i>Acesso ao APP?</label>
-							<p:selectBooleanButton value="#{usuarioMB.usuario.acessoApp}"
-								onLabel="Sim" offLabel="Não" style="width:60px" />
-						</div>
+							<div class="gf-perm-item">
+								<i class="fa fa-mobile gf-perm-icone"></i>
+								<div class="gf-perm-texto">
+									<strong>Usar o aplicativo de coleta</strong>
+									<span>Indica que este usuário trabalha pelo aplicativo no celular.</span>
+								</div>
+								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoApp}"
+									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+							</div>
 
-						<div class="gf-form-item">
-							<label><i class="fa fa-unlock-alt" style="margin-right:6px;color:#1565C0;"></i>Acesso Total?</label>
-							<p:selectBooleanButton value="#{usuarioMB.usuario.acessoTotal}"
-								onLabel="Sim" offLabel="Não" style="width:60px" />
-						</div>
+							<div class="gf-perm-item">
+								<i class="fa fa-truck gf-perm-icone"></i>
+								<div class="gf-perm-texto">
+									<strong>Ver coletas de todos os veículos no app</strong>
+									<span>Na lista de coletas do dia do aplicativo, vê as de todos os veículos. Se "Não", vê só as do veículo selecionado.</span>
+								</div>
+								<p:selectBooleanButton value="#{usuarioMB.usuario.acessoTotal}"
+									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times" />
+							</div>
 
-						<div class="gf-form-item">
-							<label><i class="fa fa-id-badge" style="margin-right:6px;color:#1565C0;"></i>Motorista?</label>
-							<p:selectBooleanButton value="#{usuarioMB.usuario.motorista}"
-								onLabel="Sim" offLabel="Não" style="width:60px">
-								<p:ajax update=":frmModalSalvar:pnlMotorista" />
-							</p:selectBooleanButton>
+							<div class="gf-perm-item">
+								<i class="fa fa-id-badge gf-perm-icone"></i>
+								<div class="gf-perm-texto">
+									<strong>É motorista</strong>
+									<span>Aparece na lista de motoristas e permite informar os dados da CNH.</span>
+								</div>
+								<p:selectBooleanButton value="#{usuarioMB.usuario.motorista}"
+									onLabel="Sim" offLabel="Não" onIcon="fa fa-check" offIcon="fa fa-times">
+									<p:ajax update=":frmModalSalvar:pnlMotorista" />
+								</p:selectBooleanButton>
+							</div>
 						</div>
 
 						<p:outputPanel id="pnlMotorista">
@@ -176,70 +189,6 @@
 						</span>
 					</div>
 				</h:form>
-			</p:dialog>
-
-			<!-- ═══ DIALOG: Permissões ═══ -->
-			<p:dialog header="Conceder Permissões" widgetVar="dlgPermissoes"
-				modal="true" responsive="true" width="60%" id="dlgPermissoes"
-				closable="true" closeOnEscape="true" resizable="false"
-				draggable="false">
-				<h:form id="frmModalConcederPermisoes">
-					<div class="gf-form-group" style="flex-direction:column;">
-						<div class="gf-form-item">
-							<label><i class="fa fa-key" style="margin-right:6px;color:#1565C0;"></i>Permissão *</label>
-							<p:autoComplete style="width:100%" dropdown="true"
-								required="true" requiredMessage="Selecione a Permissão"
-								value="#{usuarioMB.permissao.tipo}" scrollHeight="170"
-								completeMethod="#{tipoServidorMB.completarTipoServidor}"
-								forceSelection="true" converter="#{converterTipo}" var="cur"
-								itemLabel="#{cur.descricao}" itemValue="#{cur}">
-							</p:autoComplete>
-						</div>
-					</div>
-					<small>Campos obrigatórios *</small>
-
-					<div class="gf-modal-footer">
-						<span class="btn-primary-modern">
-							<p:commandButton value="  Incluir Permissão" icon="fa fa-plus"
-								actionListener="#{usuarioMB.incluirPermissao()}"
-								update=":formTabelaPermissoes" />
-						</span>
-						<span class="btn-secondary-modern">
-							<p:commandButton value="  Fechar" icon="fa fa-times"
-								onclick="PF('dlgPermissoes').hide();" alt="Fechar" />
-						</span>
-					</div>
-				</h:form>
-
-				<!-- TABELA DE PERMISSÕES -->
-				<h:form id="formTabelaPermissoes">
-					<p:dataTable id="tabela" value="#{usuarioMB.permisssoes}"
-						resizableColumns="true" reflow="true" var="list" rows="5"
-						paginator="true" paginatorPosition="bottom"
-						emptyMessage="Nenhuma permissão cadastrada!"
-						rowsPerPageTemplate="5,10,15,30,50,100">
-
-						<p:column headerText="Descrição"
-							filterBy="#{list.tipo.descricao}"
-							sortBy="#{list.tipo.descricao}" filterMatchMode="contains">
-							<h:outputText value="#{list.tipo.descricao}" />
-						</p:column>
-
-						<p:column headerText="Ações" width="100">
-							<div class="action-btn-group">
-								<span class="btn-danger-modern">
-									<p:commandButton icon="fa fa-trash-o" value=" Excluir"
-										actionListener="#{usuarioMB.inativarPermissao(list)}" title="Excluir"
-										update="@form" alt="Excluir">
-										<p:confirm header="Confirmação" message="Deseja excluir?" />
-									</p:commandButton>
-								</span>
-							</div>
-						</p:column>
-
-					</p:dataTable>
-				</h:form>
-
 			</p:dialog>
 
 		</div><!-- /.gf-page -->

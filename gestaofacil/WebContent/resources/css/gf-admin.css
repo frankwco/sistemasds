@@ -542,6 +542,33 @@
 }
 
 /* ══════════════════════════════════
+   LISTA DE PERMISSÕES (opção + explicação + Sim/Não)
+   ══════════════════════════════════ */
+.gf-perm-titulo {
+	font-weight: 700; font-size: 14px; color: #1565C0;
+	margin-top: 4px; padding-bottom: 6px; border-bottom: 1px solid #e3eaf2;
+}
+.gf-perm-titulo .fa { margin-right: 6px; }
+.gf-perm-list { display: flex; flex-direction: column; gap: 8px; }
+.gf-perm-item {
+	display: flex; align-items: center; gap: 12px;
+	padding: 10px 14px; border: 1px solid #e3eaf2; border-radius: 10px;
+	background: #f8fafc;
+}
+.gf-perm-icone {
+	width: 34px; height: 34px; line-height: 34px; text-align: center;
+	border-radius: 8px; background: #e3f0fd; color: #1565C0; font-size: 17px;
+	flex-shrink: 0;
+}
+.gf-perm-texto { flex: 1; min-width: 0; }
+.gf-perm-texto strong { display: block; font-size: 13px; color: #263238; }
+.gf-perm-texto span { display: block; font-size: 12px; color: #607d8b; margin-top: 2px; }
+.gf-perm-item .ui-selectbooleanbutton { width: 76px; flex-shrink: 0; border-radius: 8px; }
+.gf-perm-item .ui-selectbooleanbutton.ui-state-active {
+	background: #2e7d32; border-color: #2e7d32; color: #fff;
+}
+
+/* ══════════════════════════════════
    MODAL FOOTER
    ══════════════════════════════════ */
 .gf-modal-footer {
