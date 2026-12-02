@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+	xmlns:h="http://java.sun.com/jsf/html"
+	xmlns:ui="http://java.sun.com/jsf/facelets"
+	xmlns:p="http://primefaces.org/ui"
+	xmlns:f="http://java.sun.com/jsf/core">
+
+<h:body>
+	<ui:composition template="../resources/template/template-administrador.xhtml">
+		<ui:define name="mensagem">
+			<ui:include src="../componentes/mensagem.xhtml" />
+		</ui:define>
+		<ui:define name="modal-confirmacao">
+			<ui:include src="../componentes/dialog-confirmacao.xhtml" />
+		</ui:define>
+
+		<ui:define name="conteudo">
+
+			<!-- Regras só desta tela: selo de situação e barra de progresso da campanha -->
+			<style type="text/css">
+				.ep-badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:700; }
+				.ep-badge.ENVIANDO  { background:#E3F2FD; color:#1565C0; }
+				.ep-badge.PAUSADA   { background:#FFF3E0; color:#E65100; }
+				.ep-badge.CONCLUIDA { background:#E8F5E9; color:#2E7D32; }
+				.ep-badge.CANCELADA { background:#ECEFF1; color:#546E7A; }
+				.ep-barra { height:8px; background:#ECEFF1; border-radius:4px; overflow:hidden; margin:4px 0; min-width:120px; }
+				.ep-barra > div { height:100%; background:linear-gradient(90deg,#00695C,#26A69A); }
+				.ep-resumo { font-size:12px; color:#607d8b; }
+				.ep-previa { width:100%; height:520px; border:1px solid #e0e0e0; border-radius:8px; background:#f0f2f5; }
+			</style>
+
+			<div class="gf-page">
+
+				<div class="gf-hero hero-compact">
+					<div>
+						<h2><i class="fa fa-paper-plane" style="margin-right:10px;"></i>E-mails Promocionais</h2>
+						<p>Mensagens para os clientes (ex.: Ano Novo), enviadas aos poucos para não cair no spam</p>
+					</div>
+					<i class="fa fa-envelope-open-o hero-icon"></i>
+				</div>
+
+				<p:ajaxStatus onstart="PF('statusDialog').show()" onsuccess="PF('statusDialog').hide()" />
+				<p:dialog widgetVar="statusDialog" modal="true" draggable="false" closable="false"
+					resizable="false" showHeader="false" styleClass="gf-loading-dialog">
+					<span class="gf-loading-text">Aguarde, realizando operação...</span>
+					<p:graphicImage name="img/aguarde.gif" />
+				</p:dialog>
+
+				<!-- ═══ CARD: Nova campanha ═══ -->
+				<div class="gf-card">
+					<div class="gf-card-header">
+						<i class="fa fa-plus-circle icon-green"></i>
+						<div>
+							<h4>Nova Campanha</h4>
+							<small>Escreva a mensagem, escolha os clientes, envie um teste e inicie o envio</small>
+						</div>
+					</div>
+
+					<div class="gf-alert info">
+						<i class="fa fa-shield"></i>
+						<span>
+							Para não virar spam: cada cliente recebe um e-mail individual, com intervalo variável entre os envios,
+							só no horário comercial e respeitando um limite por dia. Todo e-mail leva um link de <strong>descadastro</strong>,
+							e quem se descadastra nunca mais recebe. Evite assunto em CAIXA ALTA, muitos "!!!", palavras como
+							"grátis"/"promoção imperdível" e mensagens que sejam só uma imagem.
+						</span>
+					</div>
+
+					<h:form id="frmNova">
+						<div>
+							<div class="gf-form-group">
+								<div class="gf-form-item" style="flex:2;">
+									<label><i class="fa fa-header" style="margin-right:6px;color:#1565C0;"></i>Assunto *</label>
+									<p:inputText value="#{campanhaEmailMB.campanha.assunto}" maxlength="200" />
+								</div>
+								<div class="gf-form-item">
+									<label><i class="fa fa-reply" style="margin-right:6px;color:#1565C0;"></i>Responder para (opcional)</label>
+									<p:inputText value="#{campanhaEmailMB.campanha.responderPara}" maxlength="150"
+										placeholder="ex.: contato@dsresiduos.com.br" />
+								</div>
+							</div>
+
+							<div class="gf-form-group">
+								<div class="gf-form-item">
+									<label><i class="fa fa-pencil" style="margin-right:6px;color:#1565C0;"></i>Mensagem *
+										<small style="font-weight:normal;color:#78909c;"> — use <b>{nome}</b> para o nome do cliente</small></label>
+									<p:editor value="#{campanhaEmailMB.campanha.corpoHtml}" height="260"
+										controls="bold italic underline color | bullets numbering | alignleft center alignright | link unlink | undo redo | removeformat" />
+								</div>
+							</div>
+
+							<!-- Destinatários -->
+							<h:panelGroup id="pnlDestinatarios" layout="block" style="margin-top:16px;">
+								<div class="gf-form-group">
+									<div class="gf-form-item">
+										<label><i class="fa fa-users" style="margin-right:6px;color:#1565C0;"></i>Destinatários</label>
+										<p:selectOneRadio value="#{campanhaEmailMB.modoDestinatarios}" layout="lineDirection">
+											<f:selectItem itemValue="todos" itemLabel="Todos os clientes ativos" />
+											<f:selectItem itemValue="selecionar" itemLabel="Escolher clientes" />
+											<p:ajax update="pnlDestinatarios" global="false" />
+										</p:selectOneRadio>
+									</div>
+									<div class="gf-form-item">
+										<label>&#160;</label>
+										<p:selectBooleanCheckbox value="#{campanhaEmailMB.incluirSecundarios}"
+											itemLabel="Enviar também para o 2º e 3º e-mail do cliente">
+											<p:ajax update="pnlResumoDest" global="false" />
+										</p:selectBooleanCheckbox>
+									</div>
+								</div>
+
+								<h:panelGroup id="pnlResumoDest" layout="block" styleClass="gf-alert info" style="margin-top:12px;">
+									<i class="fa fa-info-circle"></i>
+									<span>
+										<strong>#{campanhaEmailMB.quantidadeEmailsPrevista}</strong> e-mails entrarão na fila
+										(#{campanhaEmailMB.quantidadeClientesEscolhidos} clientes;
+										#{campanhaEmailMB.quantidadeClientesSemEmail} sem e-mail válido;
+										e-mails repetidos e descadastrados são removidos automaticamente).
+									</span>
+								</h:panelGroup>
+
+								<h:panelGroup layout="block" rendered="#{campanhaEmailMB.modoDestinatarios == 'selecionar'}">
+									<div style="display:flex;gap:8px;margin-bottom:8px;">
+										<span class="btn-teal-modern">
+											<p:commandButton value="  Marcar todos (filtrados)" icon="fa fa-check-square-o"
+												actionListener="#{campanhaEmailMB.marcarTodos()}" update="pnlDestinatarios" />
+										</span>
+										<span class="btn-secondary-modern">
+											<p:commandButton value="  Desmarcar todos" icon="fa fa-square-o"
+												actionListener="#{campanhaEmailMB.desmarcarTodos()}" update="pnlDestinatarios" />
+										</span>
+									</div>
+									<p:dataTable id="tabelaClientes" value="#{campanhaEmailMB.clientes}" var="cli"
+										rowKey="#{cli.id}" selection="#{campanhaEmailMB.clientesSelecionados}"
+										filteredValue="#{campanhaEmailMB.clientesFiltrados}"
+										rows="15" paginator="true" paginatorPosition="bottom" reflow="true"
+										rowsPerPageTemplate="15,30,50,100" emptyMessage="Nenhum cliente ativo">
+										<p:ajax event="rowSelectCheckbox" update=":frmNova:pnlResumoDest" global="false" />
+										<p:ajax event="rowUnselectCheckbox" update=":frmNova:pnlResumoDest" global="false" />
+										<p:ajax event="toggleSelect" update=":frmNova:pnlResumoDest" global="false" />
+										<p:column selectionMode="multiple" style="width:42px;text-align:center;" />
+										<p:column headerText="Cliente" filterBy="#{cli.nome}" filterMatchMode="contains" sortBy="#{cli.nome}">
+											<h:outputText value="#{cli.nome}" />
+										</p:column>
+										<p:column headerText="E-mails" filterBy="#{cli.emailsTexto}" filterMatchMode="contains">
+											<h:outputText value="#{cli.emailsTexto}" rendered="#{cli.temEmail}" />
+											<h:outputText value="sem e-mail válido" rendered="#{not cli.temEmail}" style="color:#C62828;" />
+											<h:outputText value=" (#{cli.descadastrados} descadastrado)" rendered="#{cli.descadastrados gt 0}"
+												style="color:#E65100;font-size:12px;" />
+										</p:column>
+									</p:dataTable>
+								</h:panelGroup>
+							</h:panelGroup>
+
+							<!-- Ritmo de envio -->
+							<div class="gf-form-group">
+								<div class="gf-form-item">
+									<label><i class="fa fa-clock-o" style="margin-right:6px;color:#1565C0;"></i>Intervalo médio entre e-mails (seg.)</label>
+									<p:inputNumber value="#{campanhaEmailMB.campanha.intervaloSegundos}" decimalPlaces="0" minValue="10" maxValue="3600" />
+								</div>
+								<div class="gf-form-item">
+									<label><i class="fa fa-tachometer" style="margin-right:6px;color:#1565C0;"></i>Limite de e-mails por dia</label>
+									<p:inputNumber value="#{campanhaEmailMB.campanha.limiteDiario}" decimalPlaces="0" minValue="1" maxValue="5000" />
+								</div>
+								<div class="gf-form-item">
+									<label><i class="fa fa-sun-o" style="margin-right:6px;color:#1565C0;"></i>Enviar a partir das (h)</label>
+									<p:inputNumber value="#{campanhaEmailMB.campanha.horaInicio}" decimalPlaces="0" minValue="0" maxValue="23" />
+								</div>
+								<div class="gf-form-item">
+									<label><i class="fa fa-moon-o" style="margin-right:6px;color:#1565C0;"></i>Parar às (h)</label>
+									<p:inputNumber value="#{campanhaEmailMB.campanha.horaFim}" decimalPlaces="0" minValue="1" maxValue="24" />
+								</div>
+							</div>
+							<div style="margin-top:10px;">
+								<p:selectBooleanCheckbox value="#{campanhaEmailMB.campanha.enviarFimDeSemana}"
+									itemLabel="Enviar também aos sábados e domingos" />
+							</div>
+							<small style="display:block;color:#78909c;margin-top:6px;">
+								Padrão: 1 e-mail a cada ~30s (≈120 por hora), até 500 por dia, das 8h às 18h — cerca de 3 dias úteis para 1.500 clientes.
+								Confira o limite diário do seu plano de e-mail na Hostinger e deixe uma folga, porque os e-mails automáticos de coleta e cobrança saem da mesma conta.
+							</small>
+
+							<!-- Teste -->
+							<div class="gf-form-group" style="align-items:flex-end;">
+								<div class="gf-form-item" style="flex:2;">
+									<label><i class="fa fa-flask" style="margin-right:6px;color:#1565C0;"></i>Enviar um teste para</label>
+									<p:inputText value="#{campanhaEmailMB.emailTeste}" />
+								</div>
+								<div class="gf-form-item" style="flex:3;">
+									<span class="btn-purple-modern">
+										<p:commandButton value="  Enviar teste" icon="fa fa-flask"
+											actionListener="#{campanhaEmailMB.enviarTeste()}" update=":dlgInformacao" />
+									</span>
+								</div>
+							</div>
+
+							<div class="gf-modal-footer">
+								<span class="btn-secondary-modern">
+									<p:commandButton value="  Pré-visualizar" icon="fa fa-eye"
+										update=":frmPrevia" oncomplete="PF('dlgPrevia').show();" />
+								</span>
+								<span class="btn-success-modern">
+									<p:commandButton value="  Iniciar envio" icon="fa fa-paper-plane"
+										actionListener="#{campanhaEmailMB.iniciarCampanha()}"
+										update=":frmNova :frmCampanhas :dlgInformacao">
+										<p:confirm header="Iniciar campanha"
+											message="Os e-mails serão colocados na fila e enviados aos poucos, em segundo plano. Já enviou um teste e conferiu se chegou na caixa de entrada? Deseja iniciar?" />
+									</p:commandButton>
+								</span>
+							</div>
+						</div>
+					</h:form>
+				</div>
+
+				<!-- ═══ CARD: Campanhas ═══ -->
+				<div class="gf-card">
+					<h:form id="frmCampanhas">
+						<p:poll interval="20" global="false" listener="#{campanhaEmailMB.carregarCampanhas()}"
+							update="pnlCampanhas" />
+						<h:panelGroup id="pnlCampanhas" layout="block">
+							<div class="gf-card-header">
+								<i class="fa fa-list-alt icon-teal"></i>
+								<div>
+									<h4>Campanhas</h4>
+									<small>Atualiza sozinho a cada 20 segundos · #{campanhaEmailMB.enviadosHoje} e-mails promocionais enviados hoje</small>
+								</div>
+							</div>
+
+							<p:dataTable id="tabelaCampanhas" value="#{campanhaEmailMB.campanhas}" var="c" reflow="true"
+								rows="10" paginator="true" paginatorPosition="bottom"
+								emptyMessage="Nenhuma campanha criada ainda">
+								<p:column headerText="Campanha">
+									<strong>#{c.assunto}</strong>
+									<div class="ep-resumo">Criada em #{c.dataCriacaoFormatada} por #{c.usuario}</div>
+								</p:column>
+								<p:column headerText="Situação" width="200">
+									<span class="ep-badge #{c.situacao}">#{c.situacaoDescricao}</span>
+									<h:panelGroup layout="block" styleClass="ep-resumo" rendered="#{c.pausada and not empty c.motivoPausa}"
+										style="margin-top:4px;color:#E65100;">
+										#{c.motivoPausa}
+									</h:panelGroup>
+								</p:column>
+								<p:column headerText="Progresso" width="260">
+									<div class="ep-barra"><div style="width:#{c.percentual}%;"></div></div>
+									<div class="ep-resumo">
+										#{c.enviados} enviados de #{c.totalDestinatarios} (#{c.percentual}%)
+										<h:outputText value=" · #{c.erros} com erro" rendered="#{c.erros gt 0}" style="color:#C62828;" />
+										<h:outputText value=" · #{c.ignorados} ignorados" rendered="#{c.ignorados gt 0}" />
+									</div>
+									<div class="ep-resumo">Último envio: #{c.ultimoEnvioFormatado} · Falta: #{c.estimativa}</div>
+								</p:column>
+								<p:column headerText="Ações" width="230">
+									<div class="action-btn-icons">
+										<h:panelGroup styleClass="btn-warning-modern" rendered="#{c.enviando}">
+											<p:commandButton icon="fa fa-pause" title="Pausar"
+												actionListener="#{campanhaEmailMB.pausar(c)}" update=":frmCampanhas :dlgInformacao" />
+										</h:panelGroup>
+										<h:panelGroup styleClass="btn-success-modern" rendered="#{c.pausada}">
+											<p:commandButton icon="fa fa-play" title="Retomar envio"
+												actionListener="#{campanhaEmailMB.retomar(c)}" update=":frmCampanhas :dlgInformacao" />
+										</h:panelGroup>
+										<span class="btn-primary-modern">
+											<p:commandButton icon="fa fa-search" title="Ver destinatários"
+												actionListener="#{campanhaEmailMB.verDetalhes(c)}" update=":frmDetalhe"
+												oncomplete="PF('dlgDetalhe').show();" />
+										</span>
+										<h:panelGroup styleClass="btn-teal-modern" rendered="#{c.erros gt 0 and c.situacao != 'CANCELADA'}">
+											<p:commandButton icon="fa fa-repeat" title="Tentar de novo os e-mails com erro"
+												actionListener="#{campanhaEmailMB.reenviarErros(c)}" update=":frmCampanhas :dlgInformacao">
+												<p:confirm header="Confirmação" message="Colocar de volta na fila os e-mails que deram erro?" />
+											</p:commandButton>
+										</h:panelGroup>
+										<h:panelGroup styleClass="btn-danger-modern" rendered="#{not c.finalizada}">
+											<p:commandButton icon="fa fa-ban" title="Cancelar campanha"
+												actionListener="#{campanhaEmailMB.cancelar(c)}" update=":frmCampanhas :dlgInformacao">
+												<p:confirm header="Confirmação" message="Cancelar a campanha? Os e-mails ainda não enviados não serão mais enviados." />
+											</p:commandButton>
+										</h:panelGroup>
+										<h:panelGroup styleClass="btn-danger-modern" rendered="#{c.finalizada}">
+											<p:commandButton icon="fa fa-trash-o" title="Remover da lista"
+												actionListener="#{campanhaEmailMB.excluir(c)}" update=":frmCampanhas :dlgInformacao">
+												<p:confirm header="Confirmação" message="Remover esta campanha da lista?" />
+											</p:commandButton>
+										</h:panelGroup>
+									</div>
+								</p:column>
+							</p:dataTable>
+						</h:panelGroup>
+					</h:form>
+				</div>
+
+				<!-- ═══ CARD: Descadastrados ═══ -->
+				<div class="gf-card">
+					<div class="gf-card-header">
+						<i class="fa fa-user-times icon-orange"></i>
+						<div>
+							<h4>Não querem receber</h4>
+							<small>E-mails descadastrados pelo link do rodapé ou adicionados aqui — não afeta os avisos de coleta, cobrança e NFS-e</small>
+						</div>
+					</div>
+					<h:form id="frmDescadastro">
+						<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+							<div style="flex:1;min-width:0;">
+								<p:inputText value="#{campanhaEmailMB.novoDescadastro}" style="width:100%;"
+									placeholder="e-mail de quem pediu para não receber" />
+							</div>
+							<span class="btn-warning-modern">
+								<p:commandButton value="  Descadastrar" icon="fa fa-user-times"
+									actionListener="#{campanhaEmailMB.descadastrarManual()}"
+									update=":frmDescadastro :frmNova:pnlDestinatarios :dlgInformacao" />
+							</span>
+						</div>
+						<p:dataTable value="#{campanhaEmailMB.descadastrados}" var="d" rows="10" paginator="true"
+							paginatorPosition="bottom" reflow="true" emptyMessage="Ninguém se descadastrou">
+							<p:column headerText="E-mail" filterBy="#{d.email}" filterMatchMode="contains">#{d.email}</p:column>
+							<p:column headerText="Data" width="160">#{d.dataFormatada}</p:column>
+							<p:column headerText="Origem" width="120">#{d.origem}</p:column>
+							<p:column headerText="Ações" width="80">
+								<div class="action-btn-icons">
+									<span class="btn-secondary-modern">
+										<p:commandButton icon="fa fa-undo" title="Voltar a receber"
+											actionListener="#{campanhaEmailMB.removerDescadastro(d)}"
+											update=":frmDescadastro :frmNova:pnlDestinatarios :dlgInformacao">
+											<p:confirm header="Confirmação" message="Este e-mail voltará a receber e-mails promocionais. Só faça isso se a pessoa pediu. Continuar?" />
+										</p:commandButton>
+									</span>
+								</div>
+							</p:column>
+						</p:dataTable>
+					</h:form>
+				</div>
+
+				<!-- ═══ DIALOG: Pré-visualização ═══ -->
+				<p:dialog header="Pré-visualização do e-mail" widgetVar="dlgPrevia" modal="true" responsive="true"
+					width="820" closable="true" closeOnEscape="true" resizable="false" draggable="false">
+					<h:form id="frmPrevia">
+						<div style="margin-bottom:8px;"><strong>Assunto:</strong> #{campanhaEmailMB.previewAssunto}</div>
+						<iframe class="ep-previa" sandbox="" srcdoc="#{campanhaEmailMB.previewHtml}"></iframe>
+						<small style="color:#78909c;">Exemplo com o nome do primeiro cliente da lista.</small>
+					</h:form>
+				</p:dialog>
+
+				<!-- ═══ DIALOG: Destinatários da campanha ═══ -->
+				<p:dialog header="Destinatários da campanha" widgetVar="dlgDetalhe" modal="true" responsive="true"
+					width="80%" closable="true" closeOnEscape="true" resizable="false" draggable="false">
+					<h:form id="frmDetalhe">
+						<div style="margin-bottom:8px;"><strong>#{campanhaEmailMB.campanhaDetalhe.assunto}</strong></div>
+						<p:dataTable value="#{campanhaEmailMB.destinatariosDetalhe}" var="d" rows="15" paginator="true"
+							paginatorPosition="bottom" reflow="true" emptyMessage="Nenhum destinatário"
+							rowsPerPageTemplate="15,30,50,100">
+							<p:column headerText="Cliente" filterBy="#{d.nome}" filterMatchMode="contains">#{d.nome}</p:column>
+							<p:column headerText="E-mail" filterBy="#{d.email}" filterMatchMode="contains">#{d.email}</p:column>
+							<p:column headerText="Situação" width="130" filterBy="#{d.situacao}" filterMatchMode="contains">#{d.situacao}</p:column>
+							<p:column headerText="Enviado em" width="140">#{d.dataEnvioFormatada}</p:column>
+							<p:column headerText="Erro">
+								<span style="font-size:12px;color:#C62828;">#{d.erro}</span>
+							</p:column>
+						</p:dataTable>
+					</h:form>
+				</p:dialog>
+
+			</div>
+		</ui:define>
+	</ui:composition>
+</h:body>
+</html>

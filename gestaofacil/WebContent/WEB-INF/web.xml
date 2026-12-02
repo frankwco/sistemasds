@@ -42,6 +42,9 @@
   <listener>
     <listener-class>util.FirebaseSyncSchedulerListener</listener-class>
   </listener>
+  <listener>
+    <listener-class>util.CampanhaEmailSchedulerListener</listener-class>
+  </listener>
   <resource-env-ref>
     <resource-env-ref-name>BeanManager</resource-env-ref-name>
     <resource-env-ref-type>javax.enterprise.inject.spi.BeanManager</resource-env-ref-type>

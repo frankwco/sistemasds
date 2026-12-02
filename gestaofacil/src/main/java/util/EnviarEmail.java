@@ -16,6 +16,12 @@ import javax.mail.internet.MimeMultipart;
 
 
 public class EnviarEmail {
+	// Usados também por util.email.EnviarEmailPromocional.
+	public static final String SMTP_HOST = "smtp.hostinger.com";
+	public static final String SMTP_PORTA = "587";
+	public static final String SMTP_USUARIO = "nao-responda@dsresiduos.com.br";
+	public static final String SMTP_SENHA = "h5ai-aui1-lsvb-gtnu";
+
 	public static Boolean enviarEmail(String destinatario, String titulo, String mensagem) {
 		Boolean flag = false;
 		try {	Properties prop = new Properties();
