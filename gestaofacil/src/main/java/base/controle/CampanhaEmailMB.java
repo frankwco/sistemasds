@@ -176,10 +176,11 @@ public class CampanhaEmailMB implements Serializable {
 		}
 		try {
 			String nome = clientes.isEmpty() ? "Cliente" : clientes.get(0).getNome();
-			EnviarEmailPromocional.enviar(destino, "[TESTE] " + CampanhaEmailService.personalizarTexto(campanha.getAssunto(), nome),
+			String resposta = EnviarEmailPromocional.enviar(destino,
+					"[TESTE] " + CampanhaEmailService.personalizarTexto(campanha.getAssunto(), nome),
 					CampanhaEmailService.personalizar(campanha.getCorpoHtml(), nome), campanha.getResponderPara());
-			ExibirMensagem.exibirMensagem("E-mail de teste enviado para " + destino
-					+ ". Confira se chegou na caixa de entrada (e não no spam) antes de iniciar a campanha.");
+			ExibirMensagem.exibirMensagem("Servidor de e-mail aceitou o teste para " + destino
+					+ " (resposta: " + resposta + "). Pode levar alguns minutos; confira também Spam e Promoções.");
 		} catch (Exception e) {
 			e.printStackTrace();
 			ExibirMensagem.exibirMensagemErro("Falha ao enviar o teste: " + e.getMessage());

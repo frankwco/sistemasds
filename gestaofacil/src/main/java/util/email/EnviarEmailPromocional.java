@@ -56,6 +56,10 @@ public class EnviarEmailPromocional {
 			prop.put("mail.smtp.connectiontimeout", "20000");
 			prop.put("mail.smtp.timeout", "30000");
 			prop.put("mail.smtp.writetimeout", "30000");
+			// Sem isto o Message-ID e o EHLO usam o nome interno da máquina do
+			// servidor (ex.: "@localhost"), o que filtros de spam penalizam.
+			prop.put("mail.from", EnviarEmail.SMTP_USUARIO);
+			prop.put("mail.smtp.localhost", "dsresiduos.com.br");
 			session = Session.getInstance(prop, new Authenticator() {
 				@Override
 				protected PasswordAuthentication getPasswordAuthentication() {
@@ -72,8 +76,9 @@ public class EnviarEmailPromocional {
 	 * @param corpoInternoHtml só o miolo da mensagem (já personalizado); o
 	 *                         cabeçalho/rodapé padrão e o link de descadastro são
 	 *                         adicionados aqui.
+	 * @return a resposta final do servidor SMTP (ex.: "250 2.0.0 Ok: queued as ABC123")
 	 */
-	public static void enviar(String destinatario, String assunto, String corpoInternoHtml, String responderPara)
+	public static String enviar(String destinatario, String assunto, String corpoInternoHtml, String responderPara)
 			throws Exception {
 		String html = montarHtml(corpoInternoHtml, destinatario);
 		String texto = htmlParaTexto(corpoInternoHtml) + "\n\n--\nDS Resíduos - dsresiduos.com.br\n"
@@ -101,7 +106,28 @@ public class EnviarEmailPromocional {
 		message.setContent(alternativa);
 		message.saveChanges();
 
-		Transport.send(message);
+		// Transport explícito (em vez de Transport.send) para guardar a resposta do
+		// servidor — "250 ... queued as XXXX" — e conseguir rastrear o e-mail na
+		// Hostinger quando ele é aceito mas não chega.
+		Transport transport = getSession().getTransport("smtp");
+		try {
+			transport.connect(EnviarEmail.SMTP_HOST, Integer.parseInt(EnviarEmail.SMTP_PORTA),
+					EnviarEmail.SMTP_USUARIO, EnviarEmail.SMTP_SENHA);
+			transport.sendMessage(message, message.getAllRecipients());
+			String resposta = transport instanceof com.sun.mail.smtp.SMTPTransport
+					? ((com.sun.mail.smtp.SMTPTransport) transport).getLastServerResponse()
+					: "";
+			resposta = resposta == null ? "" : resposta.trim();
+			System.out.println("[EmailPromocional] " + destinatario + " -> " + resposta + " | Message-ID "
+					+ message.getMessageID());
+			return resposta;
+		} finally {
+			try {
+				transport.close();
+			} catch (Exception ignorado) {
+				// nada a fazer
+			}
+		}
 	}
 
 	/** HTML completo (template padrão + rodapé de descadastro). */
