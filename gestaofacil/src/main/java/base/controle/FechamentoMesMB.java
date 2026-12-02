@@ -82,6 +82,8 @@ public class FechamentoMesMB implements Serializable {
 	private Double totalAberto = 0.;
 	private Double totalDesconto = 0.;
 	private FechamentoMes fechamentoMesFaturamento;
+	/** Faturamentos em aberto marcados para emitir a NFS-e (id do fechamento -> marcado). */
+	private Map<Long, Boolean> selecaoNfse = new HashMap<>();
 	private FechamentoMesCertificadoPeriodo certificadoPeriodo = new FechamentoMesCertificadoPeriodo();
 	private String contratosFechados = "não fechar";
 
@@ -235,7 +237,65 @@ public class FechamentoMesMB implements Serializable {
 		listaFechamentoMesExcedente = daoFechamentoMes.listar(FechamentoMes.class,
 				"idInformacaoFinanceiraUnico=" + f.getInformacaoFinanceira().getIdInformacaoFinanceiraUnico()
 						+ " and (faturado is false or faturado is null) and valorFaturar > 0");
+		selecaoNfse = new HashMap<>();
 		calcularDescontoTotalAberto();
+	}
+
+	public Map<Long, Boolean> getSelecaoNfse() {
+		return selecaoNfse;
+	}
+
+	/** Valor a faturar de um fechamento (excedente/faturar menos o desconto). */
+	public static double valorParaNota(FechamentoMes f) {
+		double v = (f.getValorFaturar() == null ? 0 : f.getValorFaturar())
+				- (f.getValorDesconto() == null ? 0 : f.getValorDesconto());
+		return Math.max(v, 0);
+	}
+
+	public double getTotalSelecionadoNfse() {
+		double total = 0;
+		if (listaFechamentoMesExcedente != null) {
+			for (FechamentoMes f : listaFechamentoMesExcedente) {
+				if (Boolean.TRUE.equals(selecaoNfse.get(f.getId()))) {
+					total += valorParaNota(f);
+				}
+			}
+		}
+		return total;
+	}
+
+	public int getQuantidadeSelecionadaNfse() {
+		int q = 0;
+		for (Boolean b : selecaoNfse.values()) {
+			if (Boolean.TRUE.equals(b)) {
+				q++;
+			}
+		}
+		return q;
+	}
+
+	/** Abre a tela de NFS-e com os faturamentos marcados (o valor é a soma deles). */
+	public void emitirNfseSelecionados() {
+		StringBuilder ids = new StringBuilder();
+		if (listaFechamentoMesExcedente != null) {
+			for (FechamentoMes f : listaFechamentoMesExcedente) {
+				if (Boolean.TRUE.equals(selecaoNfse.get(f.getId()))) {
+					ids.append(ids.length() == 0 ? "" : ",").append(f.getId());
+				}
+			}
+		}
+		if (ids.length() == 0) {
+			ExibirMensagem.exibirMensagemErro("Marque pelo menos um faturamento para emitir a NFS-e.");
+			return;
+		}
+		try {
+			FacesContext fc = FacesContext.getCurrentInstance();
+			fc.getExternalContext().redirect(fc.getExternalContext().getRequestContextPath()
+					+ "/base/nfse.jsf?fechamento=" + fechamentoMesFaturamento.getId() + "&itens=" + ids);
+		} catch (Exception e) {
+			e.printStackTrace();
+			ExibirMensagem.exibirMensagemErro("Não foi possível abrir a tela de NFS-e: " + e.getMessage());
+		}
 	}
 
 	public void buscarTodosFechamentoCliente(FechamentoMes f) {

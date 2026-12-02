@@ -51,6 +51,9 @@ public class NotaFiscalServico implements Serializable {
 	private Integer anoReferencia;
 	@Temporal(TemporalType.DATE)
 	private Date dataBoleto;
+	/** Ids dos fechamentos (faturamentos em aberto) cobrados nesta nota, separados por vírgula. */
+	@Column(length = 1000)
+	private String idsFechamentos;
 
 	/** Nome do tomador usado na nota (vazio = nome do cadastro do cliente). */
 	@Column(length = 300)
@@ -338,6 +341,14 @@ public class NotaFiscalServico implements Serializable {
 
 	public Date getDataBoleto() {
 		return dataBoleto;
+	}
+
+	public String getIdsFechamentos() {
+		return idsFechamentos;
+	}
+
+	public void setIdsFechamentos(String idsFechamentos) {
+		this.idsFechamentos = idsFechamentos;
 	}
 
 	public void setDataBoleto(Date dataBoleto) {

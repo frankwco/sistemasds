@@ -22,11 +22,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import base.modelo.Cidade;
+import base.modelo.ContasReceberParcelas;
 import base.modelo.Cliente;
 import base.modelo.FechamentoMes;
 import base.modelo.NfseConfiguracao;
 import base.modelo.NfseModeloDescricao;
 import base.modelo.NotaFiscalServico;
+import base.service.ContasReceberParcelasService;
+import base.service.FechamentoMesService;
 import base.service.NfseEmissaoService;
 import base.service.NfseService;
 import dao.GenericDAO;
@@ -53,6 +56,16 @@ public class NfseMB implements Serializable {
 	@Inject
 	private GenericDAO<FechamentoMes> daoFechamento;
 
+	@Inject
+	private FechamentoMesService fechamentoMesService;
+
+	@Inject
+	private ContasReceberParcelasService contasReceberParcelasService;
+
+	/** Tela de Fechamento do Mês (sessão): traz os descontos/observações digitados no diálogo de faturamento. */
+	@Inject
+	private FechamentoMesMB fechamentoMesMB;
+
 	private NfseConfiguracao configuracao;
 	private NotaFiscalServico nota;
 	private NotaFiscalServico notaSelecionada;
@@ -64,6 +77,14 @@ public class NfseMB implements Serializable {
 	/** Id do fechamento vindo da tela de Fechamento do Mês (?fechamento=ID). */
 	private Long fechamentoId;
 	private boolean abrirDialogAoCarregar;
+	/** Faturamentos em aberto cobrados pela nota que está sendo emitida. */
+	private List<FechamentoMes> itensFaturamento = new ArrayList<>();
+	/** Faturamentos da nota recém-autorizada, para o usuário confirmar o faturamento. */
+	private List<FechamentoMes> itensConfirmar = new ArrayList<>();
+	private java.util.Map<Long, Boolean> marcarFaturado = new java.util.HashMap<>();
+	private Date vencimentoFaturamento;
+	private String nossoNumeroFaturamento;
+	private String notaConfirmar;
 	private List<SelectItem> locais = new ArrayList<>();
 	private String avisoLocal;
 	private List<NfseModeloDescricao> modelosDescricao = new ArrayList<>();
@@ -110,6 +131,7 @@ public class NfseMB implements Serializable {
 			nota = nfseEmissaoService.novaNota(f.getInformacaoFinanceira().getCliente(), f.getValorFinal(), f.getMes(),
 					f.getAno(), nfseService.buscarVencimento(f.getId()));
 			nota.setFechamentoMes(f);
+			carregarItensFaturamento(f);
 			nfseEmissaoService.definirLocalPrestacao(nota);
 			carregarLocais();
 			consultarNomeReceita();
@@ -117,6 +139,205 @@ public class NfseMB implements Serializable {
 			abrirDialogAoCarregar = true;
 		} catch (Exception e) {
 			e.printStackTrace();
+		}
+	}
+
+	/**
+	 * Faturamentos marcados no diálogo de faturamento (?itens=1,2,3): o valor da
+	 * nota passa a ser a soma deles e o mês de referência o mais recente.
+	 */
+	private void carregarItensFaturamento(FechamentoMes origem) {
+		itensFaturamento = new ArrayList<>();
+		String param = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap().get("itens");
+		if (param == null || !param.matches("\\d+(,\\d+)*")) {
+			return;
+		}
+		itensFaturamento = buscarFechamentos(param, origem);
+		if (itensFaturamento.isEmpty()) {
+			return;
+		}
+		double total = 0;
+		FechamentoMes ultimo = null;
+		for (FechamentoMes f : itensFaturamento) {
+			total += FechamentoMesMB.valorParaNota(f);
+			if (ultimo == null || f.getAno() * 12 + f.getMes() > ultimo.getAno() * 12 + ultimo.getMes()) {
+				ultimo = f;
+			}
+		}
+		nota.setValor(Math.round(total * 100) / 100.0);
+		nota.setMesReferencia(ultimo.getMes());
+		nota.setAnoReferencia(ultimo.getAno());
+		nota.setIdsFechamentos(idsDe(itensFaturamento));
+		nfseEmissaoService.atualizarDescricao(nota);
+	}
+
+	/**
+	 * Carrega os fechamentos pelos ids, só os do mesmo contrato da origem e ainda
+	 * não faturados. Usa os objetos do diálogo de faturamento (com desconto e
+	 * observação digitados) quando ainda estão na sessão.
+	 */
+	private List<FechamentoMes> buscarFechamentos(String ids, FechamentoMes origem) {
+		List<FechamentoMes> lista = new ArrayList<>();
+		List<FechamentoMes> daSessao = null;
+		try {
+			daSessao = fechamentoMesMB.getListaFechamentoMesExcedente();
+		} catch (Exception e) {
+			daSessao = null;
+		}
+		for (String s : ids.split(",")) {
+			if (s.trim().isEmpty()) {
+				continue;
+			}
+			Long id = Long.valueOf(s.trim());
+			FechamentoMes f = null;
+			if (daSessao != null) {
+				for (FechamentoMes x : daSessao) {
+					if (id.equals(x.getId())) {
+						f = x;
+					}
+				}
+			}
+			if (f == null) {
+				f = daoFechamento.buscarPorId(FechamentoMes.class, id);
+			}
+			if (f == null || Boolean.TRUE.equals(f.getFaturado()) || f.getMes() == null || f.getAno() == null) {
+				continue;
+			}
+			if (origem != null && origem.getInformacaoFinanceira() != null && f.getInformacaoFinanceira() != null
+					&& !java.util.Objects.equals(origem.getInformacaoFinanceira().getIdInformacaoFinanceiraUnico(),
+							f.getInformacaoFinanceira().getIdInformacaoFinanceiraUnico())) {
+				continue;
+			}
+			lista.add(f);
+		}
+		lista.sort((a, b) -> Integer.compare(a.getAno() * 12 + a.getMes(), b.getAno() * 12 + b.getMes()));
+		return lista;
+	}
+
+	private static String idsDe(List<FechamentoMes> lista) {
+		StringBuilder sb = new StringBuilder();
+		for (FechamentoMes f : lista) {
+			sb.append(sb.length() == 0 ? "" : ",").append(f.getId());
+		}
+		return sb.toString();
+	}
+
+	public List<FechamentoMes> getItensFaturamento() {
+		return itensFaturamento;
+	}
+
+	/** Resumo dos faturamentos cobrados pela nota (mostrado no formulário de emissão). */
+	public String getResumoFaturamentos() {
+		if (itensFaturamento == null || itensFaturamento.isEmpty()) {
+			return null;
+		}
+		StringBuilder sb = new StringBuilder();
+		for (FechamentoMes f : itensFaturamento) {
+			sb.append(sb.length() == 0 ? "" : ", ").append(String.format("%02d/%d", f.getMes(), f.getAno()))
+					.append(" (R$ ").append(new java.text.DecimalFormat("#,##0.00",
+							new java.text.DecimalFormatSymbols(new java.util.Locale("pt", "BR")))
+							.format(FechamentoMesMB.valorParaNota(f))).append(")");
+		}
+		return (itensFaturamento.size() == 1 ? "Faturamento cobrado nesta nota: " : itensFaturamento.size()
+				+ " faturamentos cobrados nesta nota: ") + sb
+				+ (itensFaturamento.size() > 1 ? ". Confira se a descrição cita todos os meses." : ".");
+	}
+
+	public List<FechamentoMes> getItensConfirmar() {
+		return itensConfirmar;
+	}
+
+	public java.util.Map<Long, Boolean> getMarcarFaturado() {
+		return marcarFaturado;
+	}
+
+	public Date getVencimentoFaturamento() {
+		return vencimentoFaturamento;
+	}
+
+	public void setVencimentoFaturamento(Date vencimentoFaturamento) {
+		this.vencimentoFaturamento = vencimentoFaturamento;
+	}
+
+	public String getNossoNumeroFaturamento() {
+		return nossoNumeroFaturamento;
+	}
+
+	public void setNossoNumeroFaturamento(String nossoNumeroFaturamento) {
+		this.nossoNumeroFaturamento = nossoNumeroFaturamento;
+	}
+
+	public String getNotaConfirmar() {
+		return notaConfirmar;
+	}
+
+	public double valorParaNota(FechamentoMes f) {
+		return FechamentoMesMB.valorParaNota(f);
+	}
+
+	/** Prepara o diálogo "Confirmar faturamento" para a nota recém-autorizada. */
+	private void prepararConfirmacaoFaturamento(NotaFiscalServico emitida) {
+		itensConfirmar = new ArrayList<>(itensFaturamento);
+		marcarFaturado = new java.util.HashMap<>();
+		for (FechamentoMes f : itensConfirmar) {
+			marcarFaturado.put(f.getId(), true);
+		}
+		vencimentoFaturamento = emitida.getDataBoleto();
+		nossoNumeroFaturamento = null;
+		notaConfirmar = emitida.getNumeroNfse();
+	}
+
+	/**
+	 * Marca como faturados os faturamentos confirmados, igual ao botão
+	 * "Confirmar Faturamento" do Fechamento do Mês: grava vencimento, nosso
+	 * número e observação na parcela e tira o fechamento da lista em aberto.
+	 */
+	public void confirmarFaturamentos() {
+		if (vencimentoFaturamento == null) {
+			ExibirMensagem.exibirMensagemErro("Informe a data do vencimento.");
+			return;
+		}
+		int feitos = 0, semParcela = 0;
+		boolean origemFaturada = false;
+		for (FechamentoMes f : itensConfirmar) {
+			if (!Boolean.TRUE.equals(marcarFaturado.get(f.getId()))) {
+				continue;
+			}
+			ContasReceberParcelas parcela = contasReceberParcelasService.buscarParcelaFechamentoMes(f.getId());
+			if (parcela == null) {
+				semParcela++;
+				continue;
+			}
+			parcela.setBoletoEmitido(true);
+			parcela.setNossoNumero(nossoNumeroFaturamento);
+			parcela.setDataVencimento(vencimentoFaturamento);
+			parcela.setObservacao(f.getObservacao());
+			contasReceberParcelasService.inserirAlterar(parcela);
+			f.setFechamentoAnteriorAberto(false);
+			f.setFaturado(true);
+			fechamentoMesService.inserirAlterar(f);
+			feitos++;
+			if (f.getId().equals(fechamentoId)) {
+				origemFaturada = true;
+			}
+		}
+		// mesma regra do Fechamento do Mês: o fechamento de onde partiu deixa de aparecer "em aberto"
+		if (feitos > 0 && !origemFaturada && fechamentoId != null) {
+			FechamentoMes origem = daoFechamento.buscarPorId(FechamentoMes.class, fechamentoId);
+			if (origem != null) {
+				origem.setFechamentoAnteriorAberto(false);
+				fechamentoMesService.inserirAlterar(origem);
+			}
+		}
+		itensConfirmar = new ArrayList<>();
+		PrimeFaces.current().executeScript("PF('dlgConfirmarFaturamento').hide();");
+		if (feitos == 0 && semParcela == 0) {
+			ExibirMensagem.exibirMensagem("Nenhum faturamento marcado: nada foi alterado.");
+		} else if (semParcela > 0) {
+			ExibirMensagem.exibirMensagemErro(feitos + " faturamento(s) confirmado(s). " + semParcela
+					+ " sem parcela no contas a receber (contrato anual/boleto): confirme pelo Fechamento do Mês.");
+		} else {
+			ExibirMensagem.exibirMensagem(feitos + " faturamento(s) confirmado(s) com sucesso!");
 		}
 	}
 
@@ -137,6 +358,7 @@ public class NfseMB implements Serializable {
 
 	public void novaNota() {
 		nota = nfseEmissaoService.novaNota(null, null);
+		itensFaturamento = new ArrayList<>();
 		carregarLocais();
 		cepTomador = null;
 		motivoRejeicaoAnterior = null;
@@ -341,6 +563,8 @@ public class NfseMB implements Serializable {
 				&& nota.getCliente() != null && !nota.getCliente().getId()
 						.equals(nota.getFechamentoMes().getInformacaoFinanceira().getCliente().getId())) {
 			nota.setFechamentoMes(null);
+			itensFaturamento = new ArrayList<>();
+			nota.setIdsFechamentos(null);
 		}
 		nota.setNomeTomador(null);
 		consultarNomeReceita();
@@ -460,6 +684,11 @@ public class NfseMB implements Serializable {
 				ExibirMensagem.exibirMensagem("NFS-e " + (nota.getNumeroNfse() == null ? "" : "nº " + nota.getNumeroNfse() + " ")
 						+ "emitida com sucesso!");
 				PrimeFaces.current().executeScript("PF('dlgEmitirNfse').hide();");
+				// faturamentos cobrados pela nota: pergunta se já pode marcá-los como faturados
+				if (!itensFaturamento.isEmpty()) {
+					prepararConfirmacaoFaturamento(nota);
+					PrimeFaces.current().executeScript("PF('dlgConfirmarFaturamento').show();");
+				}
 				// baixa o PDF da nota autorizada (o download precisa de uma requisição não-ajax)
 				notaParaPdf = nota;
 				PrimeFaces.current().executeScript(
@@ -566,6 +795,9 @@ public class NfseMB implements Serializable {
 		motivoRejeicaoAnterior = n.getMensagemRetorno();
 		cepTomador = n.getCliente() == null ? null : n.getCliente().getCep();
 		nota = copiarParaNovaTentativa(n);
+		// recupera os faturamentos que a nota rejeitada cobrava
+		itensFaturamento = n.getIdsFechamentos() == null ? new ArrayList<>()
+				: buscarFechamentos(n.getIdsFechamentos(), n.getFechamentoMes());
 		carregarLocais();
 	}
 
@@ -639,6 +871,7 @@ public class NfseMB implements Serializable {
 		n.setMesReferencia(origem.getMesReferencia());
 		n.setAnoReferencia(origem.getAnoReferencia());
 		n.setDataBoleto(origem.getDataBoleto());
+		n.setIdsFechamentos(origem.getIdsFechamentos());
 		n.setNomeTomador(origem.getNomeTomador());
 		n.setValor(origem.getValor());
 		n.setDescricaoServico(origem.getDescricaoServico());

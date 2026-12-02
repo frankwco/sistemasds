@@ -687,6 +687,13 @@
 						editMode="cell">
 						<p:ajax event="filter" global="false" />
 
+						<p:column headerText="NFS-e" width="50" style="text-align:center;">
+							<p:selectBooleanCheckbox value="#{fechamentoMesMB.selecaoNfse[list.id]}"
+								title="Incluir este faturamento na NFS-e">
+								<p:ajax update=":frmModalFaturamento:resumoNfse" process="@this" global="false" />
+							</p:selectBooleanCheckbox>
+						</p:column>
+
 						<p:column headerText="Mês/Ano" width="70">
 							<h:outputText value="#{list.mes}/#{list.ano}" />
 						</p:column>
@@ -758,7 +765,7 @@
 
 						<p:columnGroup type="footer" id="gga">
 							<p:row id="ggb">
-								<p:column colspan="3" style="text-align:right;font-weight:700;"
+								<p:column colspan="4" style="text-align:right;font-weight:700;"
 									footerText="Valor Total: " />
 								<p:column style="font-weight:700;color:#1565C0;"
 									footerText="#{formatarMB.formatarNumeroDuasCasasDecimais(fechamentoMesMB.totalAberto)}" />
@@ -787,6 +794,18 @@
 					</div>
 
 					<div class="gf-modal-footer">
+						<h:panelGroup id="resumoNfse" style="margin-right:auto;align-self:center;color:#455A64;">
+							<h:outputText rendered="#{fechamentoMesMB.quantidadeSelecionadaNfse > 0}"
+								value="#{fechamentoMesMB.quantidadeSelecionadaNfse} marcado(s) para NFS-e: R$ #{formatarMB.formatarNumeroDuasCasasDecimais(fechamentoMesMB.totalSelecionadoNfse)}" />
+							<h:outputText rendered="#{fechamentoMesMB.quantidadeSelecionadaNfse == 0}"
+								value="Marque na coluna NFS-e os faturamentos que vão na nota." />
+						</h:panelGroup>
+						<span class="btn-primary-modern">
+							<p:commandButton icon="fa fa-file-text" value="  Emitir NFS-e"
+								onkeypress="if (event.keyCode == 13) { return false; }"
+								process="@this" update=":dlgInformacao"
+								actionListener="#{fechamentoMesMB.emitirNfseSelecionados()}" />
+						</span>
 						<span class="btn-success-modern">
 							<p:commandButton
 								onkeypress="if (event.keyCode == 13) { return false; }"

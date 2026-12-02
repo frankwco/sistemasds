@@ -335,6 +335,11 @@
 								<i class="fa fa-percent"></i>
 								<span>#{nfseMB.avisoAliquota}</span>
 							</h:panelGroup>
+							<h:panelGroup layout="block" styleClass="gf-alert info" style="margin-top:12px;"
+								rendered="#{nfseMB.resumoFaturamentos != null}">
+								<i class="fa fa-money"></i>
+								<span>#{nfseMB.resumoFaturamentos}</span>
+							</h:panelGroup>
 							<h:panelGroup layout="block" styleClass="gf-alert danger" style="margin-top:12px;"
 								rendered="#{nfseMB.avisoDuplicidade != null}">
 								<i class="fa fa-clone"></i>
@@ -473,7 +478,7 @@
 							<span class="btn-success-modern">
 								<p:commandButton value="  Emitir NFS-e" icon="fa fa-paper-plane"
 									actionListener="#{nfseMB.emitir()}"
-									update=":frmEmitir :frmTabela :dlgInformacao">
+									update=":frmEmitir :frmTabela :dlgInformacao :frmConfFat">
 									<p:confirm header="Confirmação"
 										message="Confirma a emissão da NFS-e? Depois de autorizada, o PDF é baixado automaticamente." />
 								</p:commandButton>
@@ -483,6 +488,49 @@
 									onclick="PF('dlgEmitirNfse').hide();" />
 							</span>
 						</div>
+					</div>
+				</h:form>
+			</p:dialog>
+
+			<!-- ═══ DIALOG: Confirmar faturamento (depois que a nota é autorizada) ═══ -->
+			<p:dialog header="Confirmar faturamento" widgetVar="dlgConfirmarFaturamento" modal="true"
+				responsive="true" width="560" closable="true" closeOnEscape="true" resizable="false"
+				draggable="false">
+				<h:form id="frmConfFat">
+					<p style="margin-top:0;">NFS-e <strong>nº #{nfseMB.notaConfirmar}</strong> autorizada.
+						Marque os faturamentos que foram cobrados nesta nota:</p>
+					<p:dataTable value="#{nfseMB.itensConfirmar}" var="f" emptyMessage="Nenhum faturamento">
+						<p:column headerText="Faturado" width="70" style="text-align:center;">
+							<p:selectBooleanCheckbox value="#{nfseMB.marcarFaturado[f.id]}" />
+						</p:column>
+						<p:column headerText="Mês/Ano">
+							<h:outputText value="#{f.mes}/#{f.ano}" />
+						</p:column>
+						<p:column headerText="Valor" style="text-align:right;">
+							<h:outputText value="#{formatarMB.formatarNumeroDuasCasasDecimais(nfseMB.valorParaNota(f))}" />
+						</p:column>
+					</p:dataTable>
+					<div class="gf-form-group" style="margin-top:12px;">
+						<div class="gf-form-item">
+							<label><i class="fa fa-calendar" style="margin-right:6px;color:#1565C0;"></i>Data do vencimento *</label>
+							<p:calendar value="#{nfseMB.vencimentoFaturamento}" pattern="dd/MM/yyyy" locale="pt"
+								navigator="true" style="width:100%" inputStyle="width:100%" />
+						</div>
+						<div class="gf-form-item">
+							<label><i class="fa fa-barcode" style="margin-right:6px;color:#1565C0;"></i>Nosso número</label>
+							<p:inputText value="#{nfseMB.nossoNumeroFaturamento}" style="width:100%" />
+						</div>
+					</div>
+					<div class="gf-modal-footer">
+						<span class="btn-success-modern">
+							<p:commandButton value="  Confirmar faturamento" icon="fa fa-check"
+								actionListener="#{nfseMB.confirmarFaturamentos()}"
+								update=":frmConfFat :dlgInformacao" />
+						</span>
+						<span class="btn-secondary-modern">
+							<p:commandButton value="  Agora não" icon="fa fa-times" type="button"
+								onclick="PF('dlgConfirmarFaturamento').hide();" />
+						</span>
 					</div>
 				</h:form>
 			</p:dialog>
