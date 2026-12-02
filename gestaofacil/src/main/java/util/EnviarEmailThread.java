@@ -48,20 +48,9 @@ public class EnviarEmailThread implements Runnable {
 		log.setDescricao("Envio de email de coleta para " + destinatario + " - título: " + titulo);
 		log.setTipo("envio e-mail");
 		
-		try {	Properties prop = new Properties();
-		prop.put("mail.smtp.host", "smtp.hostinger.com");
-        prop.put("mail.smtp.port", "587");
-        prop.put("mail.smtp.auth", "true");
-        prop.put("mail.smtp.socketFactory.port", "587");
-        prop.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-       //prop.put("mail.smtp.starttls.enable", "true");
-		//prop.put("mail.smtp.ssl.trust", "smtp.gmail.com");
-		Session session = Session.getInstance(prop, new Authenticator() {	
-		    @Override
-		    protected PasswordAuthentication getPasswordAuthentication() {
-		        return new PasswordAuthentication("nao-responda@dsresiduos.com.br", "h5ai-aui1-lsvb-gtnu");
-		    }
-		});
+		try {
+		// Mesma configuração (com STARTTLS) de todos os envios — ver EnviarEmail.propriedadesSmtp().
+		Session session = EnviarEmail.novaSessao();
 		
 		
 		Message message = new MimeMessage(session);

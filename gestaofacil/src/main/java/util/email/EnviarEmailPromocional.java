@@ -47,30 +47,8 @@ public class EnviarEmailPromocional {
 
 	private static synchronized Session getSession() {
 		if (session == null) {
-			Properties prop = new Properties();
-			prop.put("mail.smtp.host", EnviarEmail.SMTP_HOST);
-			prop.put("mail.smtp.port", EnviarEmail.SMTP_PORTA);
-			prop.put("mail.smtp.auth", "true");
-			// Porta 587 = conexão em texto puro que vira TLS com STARTTLS. Sem isto,
-			// usuário/senha e e-mails trafegavam sem criptografia (o socketFactory SSL
-			// que os outros envios configuram não tem efeito nesta porta).
-			prop.put("mail.smtp.starttls.enable", "true");
-			prop.put("mail.smtp.starttls.required", "true");
-			prop.put("mail.smtp.ssl.protocols", "TLSv1.2 TLSv1.3");
-			prop.put("mail.smtp.ssl.trust", EnviarEmail.SMTP_HOST);
-			prop.put("mail.smtp.connectiontimeout", "20000");
-			prop.put("mail.smtp.timeout", "30000");
-			prop.put("mail.smtp.writetimeout", "30000");
-			// Sem isto o Message-ID e o EHLO usam o nome interno da máquina do
-			// servidor (ex.: "@localhost"), o que filtros de spam penalizam.
-			prop.put("mail.from", EnviarEmail.SMTP_USUARIO);
-			prop.put("mail.smtp.localhost", "dsresiduos.com.br");
-			session = Session.getInstance(prop, new Authenticator() {
-				@Override
-				protected PasswordAuthentication getPasswordAuthentication() {
-					return new PasswordAuthentication(EnviarEmail.SMTP_USUARIO, EnviarEmail.SMTP_SENHA);
-				}
-			});
+			// STARTTLS, timeouts e Message-ID com o domínio: ver EnviarEmail.propriedadesSmtp().
+			session = EnviarEmail.novaSessao();
 		}
 		return session;
 	}

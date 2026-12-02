@@ -22,22 +22,43 @@ public class EnviarEmail {
 	public static final String SMTP_USUARIO = "nao-responda@dsresiduos.com.br";
 	public static final String SMTP_SENHA = "h5ai-aui1-lsvb-gtnu";
 
+	/**
+	 * Configuração SMTP única de todos os envios (coleta, cobrança, NFS-e,
+	 * promocional). Porta 587 = conexão que vira criptografada com STARTTLS.
+	 * Antes usava-se socketFactory SSL, que não tem efeito nesta porta: a
+	 * conexão — inclusive usuário e senha — ia em texto puro.
+	 */
+	public static Properties propriedadesSmtp() {
+		Properties prop = new Properties();
+		prop.put("mail.smtp.host", SMTP_HOST);
+		prop.put("mail.smtp.port", SMTP_PORTA);
+		prop.put("mail.smtp.auth", "true");
+		prop.put("mail.smtp.starttls.enable", "true");
+		prop.put("mail.smtp.starttls.required", "true");
+		prop.put("mail.smtp.ssl.protocols", "TLSv1.2 TLSv1.3");
+		prop.put("mail.smtp.ssl.trust", SMTP_HOST);
+		prop.put("mail.smtp.connectiontimeout", "20000");
+		prop.put("mail.smtp.timeout", "30000");
+		prop.put("mail.smtp.writetimeout", "30000");
+		// Message-ID/EHLO com o domínio da empresa, não o nome interno do servidor.
+		prop.put("mail.from", SMTP_USUARIO);
+		prop.put("mail.smtp.localhost", "dsresiduos.com.br");
+		return prop;
+	}
+
+	public static Session novaSessao() {
+		return Session.getInstance(propriedadesSmtp(), new Authenticator() {
+			@Override
+			protected PasswordAuthentication getPasswordAuthentication() {
+				return new PasswordAuthentication(SMTP_USUARIO, SMTP_SENHA);
+			}
+		});
+	}
+
 	public static Boolean enviarEmail(String destinatario, String titulo, String mensagem) {
 		Boolean flag = false;
-		try {	Properties prop = new Properties();
-		prop.put("mail.smtp.host", "smtp.hostinger.com");
-        prop.put("mail.smtp.port", "587");
-        prop.put("mail.smtp.auth", "true");
-        prop.put("mail.smtp.socketFactory.port", "587");
-        prop.put("mail.smtp.socketFactory.class", "javax.net.ssl.SSLSocketFactory");
-        //prop.put("mail.smtp.starttls.enable", "true");
-		//prop.put("mail.smtp.ssl.trust", "smtp.gmail.com");
-		Session session = Session.getInstance(prop, new Authenticator() {	
-		    @Override
-		    protected PasswordAuthentication getPasswordAuthentication() {
-		        return new PasswordAuthentication("nao-responda@dsresiduos.com.br", "h5ai-aui1-lsvb-gtnu");
-		    }
-		});
+		try {
+		Session session = novaSessao();
 		Message message = new MimeMessage(session);
 		message.setFrom(new InternetAddress("nao-responda@dsresiduos.com.br"));
 		message.setRecipients(
