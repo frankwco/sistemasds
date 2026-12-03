@@ -396,7 +396,48 @@ public class FechamentoMesMB implements Serializable {
 				"faturado is true and valorFaturar>0 and observacao like '' order by mes, ano asc");
 	}
 
+	/** Última busca da tabela ("mes:", "mes:excedente" ou "cliente"), para o botão Atualizar. */
+	private String ultimaBusca;
+
+	/**
+	 * Refaz a última busca da tabela (para quem emitiu a NFS-e e confirmou o
+	 * faturamento em outra aba). Se a última busca não for conhecida, recarrega
+	 * do banco cada fechamento listado.
+	 */
+	public void atualizarLista() {
+		if ("cliente".equals(ultimaBusca)) {
+			buscarFechamentoMesClienteSelecionado();
+		} else if (ultimaBusca != null && ultimaBusca.startsWith("mes:")) {
+			buscarFechamentoMes(ultimaBusca.substring(4));
+		} else if (listaFechamentoMes != null && !listaFechamentoMes.isEmpty()) {
+			List<FechamentoMes> nova = new ArrayList<>();
+			for (FechamentoMes f : listaFechamentoMes) {
+				FechamentoMes atual = daoFechamentoMes.buscarPorId(FechamentoMes.class, f.getId());
+				if (atual != null) {
+					nova.add(atual);
+				}
+			}
+			listaFechamentoMes = nova;
+			fechamentoMesService.preencherFechamentosAbertosEmLote(listaFechamentoMes);
+		}
+	}
+
+	/** Botão Atualizar do diálogo de faturamento: some com o que já foi faturado. */
+	public void atualizarFaturamentoAberto() {
+		if (fechamentoMesFaturamento == null) {
+			return;
+		}
+		buscarFechamentoAberto(fechamentoMesFaturamento);
+		atualizarLista();
+		if (listaFechamentoMesExcedente == null || listaFechamentoMesExcedente.isEmpty()) {
+			ExibirMensagem.exibirMensagem("Este contrato não tem mais faturamentos em aberto.");
+		} else {
+			ExibirMensagem.exibirMensagem("Faturamentos atualizados.");
+		}
+	}
+
 	public void buscarFechamentoMes(String parametro) {
+		ultimaBusca = "mes:" + parametro;
 		String extraCondicao = "";
 		if (parametro.equals("excedente")) {
 			extraCondicao = " AND (fm.valorExcedenteGruposContrato > 0 OR fm.valorExcedenteGruposCobradosParte > 0)";
@@ -409,6 +450,7 @@ public class FechamentoMesMB implements Serializable {
 	}
 
 	public void buscarFechamentoMesClienteSelecionado() {
+		ultimaBusca = "cliente";
 		listaFechamentoMes = new ArrayList<>();
 		if (clienteSelecionado != null) {
 			listaFechamentoMes = fechamentoMesService.listarFechamentoMesPorClienteComJoinFetch(

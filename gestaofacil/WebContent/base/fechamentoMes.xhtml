@@ -467,6 +467,16 @@
 						</div>
 					</h:panelGroup>
 
+					<h:panelGroup layout="block" rendered="#{not empty fechamentoMesMB.listaFechamentoMes}"
+						style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+						<span class="btn-secondary-modern">
+							<p:commandButton value=" Atualizar" icon="fa fa-refresh" process="@this"
+								title="Refaz a busca (ex.: depois de emitir a NFS-e e confirmar o faturamento em outra aba)"
+								actionListener="#{fechamentoMesMB.atualizarLista()}"
+								update=":frmTabela :dlgInformacao" />
+						</span>
+					</h:panelGroup>
+
 					<p:dataTable id="tabela"
 						value="#{fechamentoMesMB.listaFechamentoMes}"
 						resizableColumns="true" reflow="true" var="list" rows="10"
@@ -800,6 +810,12 @@
 							<h:outputText rendered="#{fechamentoMesMB.quantidadeSelecionadaNfse == 0}"
 								value="Marque na coluna NFS-e os faturamentos que vão na nota." />
 						</h:panelGroup>
+						<span class="btn-secondary-modern">
+							<p:commandButton icon="fa fa-refresh" value="  Atualizar" process="@this"
+								title="Recarrega os faturamentos em aberto (some com o que já foi confirmado na NFS-e)"
+								actionListener="#{fechamentoMesMB.atualizarFaturamentoAberto()}"
+								update=":frmModalFaturamento :frmTabela :dlgInformacao" />
+						</span>
 						<span class="btn-primary-modern">
 							<p:commandButton icon="fa fa-file-text" value="  Emitir NFS-e"
 								onkeypress="if (event.keyCode == 13) { return false; }"
