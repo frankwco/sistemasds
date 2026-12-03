@@ -289,9 +289,12 @@ public class FechamentoMesMB implements Serializable {
 			return;
 		}
 		try {
+			// abre em nova aba (o Fechamento do Mês continua aberto nesta)
 			FacesContext fc = FacesContext.getCurrentInstance();
-			fc.getExternalContext().redirect(fc.getExternalContext().getRequestContextPath()
-					+ "/base/nfse.jsf?fechamento=" + fechamentoMesFaturamento.getId() + "&itens=" + ids);
+			String url = fc.getExternalContext().getRequestContextPath() + "/base/nfse.jsf?fechamento="
+					+ fechamentoMesFaturamento.getId() + "&itens=" + ids;
+			org.primefaces.PrimeFaces.current().executeScript("var w = window.open('" + url + "', '_blank');"
+					+ " if (!w) { window.location.href = '" + url + "'; }");
 		} catch (Exception e) {
 			e.printStackTrace();
 			ExibirMensagem.exibirMensagemErro("Não foi possível abrir a tela de NFS-e: " + e.getMessage());
