@@ -243,6 +243,8 @@
 								<label><i class="fa fa-user" style="margin-right:6px;color:#1565C0;"></i>Cliente (tomador) *</label>
 								<!-- mesmo componente da tela de contratos: mostra nome, fantasia e endereço
 								     e filtra por qualquer parte do texto -->
+								<div style="display:flex;gap:8px;align-items:center;">
+								<div style="flex:1;min-width:0;">
 								<p:selectOneMenu style="width:100%" required="true" requiredMessage="Selecione o cliente"
 									value="#{nfseMB.nota.cliente}" converter="#{converterCliente}"
 									effect="fade" var="t" filter="true" filterMatchMode="contains">
@@ -253,8 +255,19 @@
 										<h:outputText value="#{nfseMB.rotuloCliente(t)}" />
 									</p:column>
 									<p:ajax event="itemSelect" listener="#{nfseMB.aoMudarClienteOuCompetencia()}"
-										update="avisos descricao localPrestacao enderecoTomador" process="@this" />
+										update="avisos descricao localPrestacao enderecoTomador btnFaturamentos" process="@this" />
 								</p:selectOneMenu>
+								</div>
+								<h:panelGroup id="btnFaturamentos">
+									<span class="btn-warning-modern">
+										<p:commandButton value=" Faturamentos em aberto" icon="fa fa-money"
+											rendered="#{nfseMB.nota.cliente != null}" process="@this"
+											title="Escolher os faturamentos em aberto deste cliente que vão na nota"
+											actionListener="#{nfseMB.abrirFaturamentosAbertos()}"
+											update=":frmFatAbertos :dlgInformacao" />
+									</span>
+								</h:panelGroup>
+								</div>
 							</div>
 						</div>
 
@@ -359,7 +372,7 @@
 							</div>
 							<div class="gf-form-item">
 								<label><i class="fa fa-usd" style="margin-right:6px;color:#1565C0;"></i>Valor do serviço (R$) *</label>
-								<p:inputText value="#{nfseMB.nota.valor}" styleClass="gf-moeda"
+								<p:inputText id="valorNota" value="#{nfseMB.nota.valor}" styleClass="gf-moeda"
 									required="true" requiredMessage="Informe o valor"
 									converterMessage="Valor inválido. Use, por exemplo, 2.650,00"
 									placeholder="0,00" style="width:100%;"
@@ -383,7 +396,7 @@
 						<div class="gf-form-group">
 							<div class="gf-form-item">
 								<label>Mês do serviço *</label>
-								<p:selectOneMenu value="#{nfseMB.nota.mesReferencia}">
+								<p:selectOneMenu id="mesServico" value="#{nfseMB.nota.mesReferencia}">
 									<f:selectItem itemLabel="Janeiro" itemValue="1" />
 									<f:selectItem itemLabel="Fevereiro" itemValue="2" />
 									<f:selectItem itemLabel="Março" itemValue="3" />
@@ -401,7 +414,7 @@
 							</div>
 							<div class="gf-form-item">
 								<label>Ano do serviço *</label>
-								<p:inputText value="#{nfseMB.nota.anoReferencia}" maxlength="4" required="true"
+								<p:inputText id="anoServico" value="#{nfseMB.nota.anoReferencia}" maxlength="4" required="true"
 									requiredMessage="Informe o ano do serviço" converterMessage="Ano inválido">
 									<p:ajax event="change" listener="#{nfseMB.aoMudarReferencia()}" update="avisos descricao" process="@this" />
 								</p:inputText>
@@ -488,6 +501,57 @@
 									onclick="PF('dlgEmitirNfse').hide();" />
 							</span>
 						</div>
+					</div>
+				</h:form>
+			</p:dialog>
+
+			<!-- ═══ DIALOG: Faturamentos em aberto do cliente (escolha na emissão) ═══ -->
+			<p:dialog header="Faturamentos em aberto" widgetVar="dlgFaturamentosAbertos" modal="true"
+				responsive="true" width="640" closable="true" closeOnEscape="true" resizable="false"
+				draggable="false">
+				<h:form id="frmFatAbertos">
+					<p style="margin-top:0;">Marque os faturamentos que serão cobrados nesta nota. O valor da nota
+						passa a ser a soma deles.</p>
+					<p:dataTable value="#{nfseMB.faturamentosAbertos}" var="f"
+						emptyMessage="Este cliente não tem faturamentos em aberto.">
+						<p:column headerText="NFS-e" width="55" style="text-align:center;">
+							<p:selectBooleanCheckbox value="#{nfseMB.selecaoAbertos[f.id]}">
+								<p:ajax update=":frmFatAbertos:totalAbertos" process="@this" global="false" />
+							</p:selectBooleanCheckbox>
+						</p:column>
+						<p:column headerText="Mês/Ano" width="75">
+							<h:outputText value="#{f.mes}/#{f.ano}" />
+						</p:column>
+						<p:column headerText="Valor" width="100" style="text-align:right;">
+							<h:outputText value="#{formatarMB.formatarNumeroDuasCasasDecimais(nfseMB.valorParaNota(f))}" />
+						</p:column>
+						<p:column headerText="Pagamento" width="110">
+							<h:outputText escape="false" value="#{f.informacaoFinanceira.formaCobrancaRecebimento}" />
+						</p:column>
+						<p:column headerText="Observação" style="white-space:normal !important;">
+							<h:outputText value="#{f.observacao}" />
+						</p:column>
+					</p:dataTable>
+					<div class="gf-modal-footer">
+						<h:panelGroup id="totalAbertos" style="margin-right:auto;align-self:center;color:#455A64;">
+							Total marcado: <strong>R$ #{formatarMB.formatarNumeroDuasCasasDecimais(nfseMB.totalSelecaoAbertos)}</strong>
+						</h:panelGroup>
+						<span class="btn-success-modern">
+							<p:commandButton value="  Usar na nota" icon="fa fa-check" process="@this"
+								actionListener="#{nfseMB.usarFaturamentosSelecionados()}"
+								update=":frmEmitir:valorNota :frmEmitir:mesServico :frmEmitir:anoServico :frmEmitir:descricao :frmEmitir:avisos :dlgInformacao" />
+						</span>
+						<span class="btn-secondary-modern">
+							<p:commandButton value="  Não vincular" icon="fa fa-chain-broken" process="@this"
+								rendered="#{not empty nfseMB.itensFaturamento}"
+								title="A nota deixa de cobrar esses faturamentos (o valor digitado fica)"
+								actionListener="#{nfseMB.desvincularFaturamentos()}"
+								update=":frmEmitir:avisos" />
+						</span>
+						<span class="btn-secondary-modern">
+							<p:commandButton value="  Fechar" icon="fa fa-times" type="button"
+								onclick="PF('dlgFaturamentosAbertos').hide();" />
+						</span>
 					</div>
 				</h:form>
 			</p:dialog>

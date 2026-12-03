@@ -152,8 +152,14 @@ public class NfseMB implements Serializable {
 		if (param == null || !param.matches("\\d+(,\\d+)*")) {
 			return;
 		}
-		itensFaturamento = buscarFechamentos(param, origem);
+		aplicarItensNaNota(buscarFechamentos(param, origem));
+	}
+
+	/** Valor = soma dos faturamentos; mês de referência = o mais recente; descrição regerada. */
+	private void aplicarItensNaNota(List<FechamentoMes> itens) {
+		itensFaturamento = itens;
 		if (itensFaturamento.isEmpty()) {
+			nota.setIdsFechamentos(null);
 			return;
 		}
 		double total = 0;
@@ -212,6 +218,71 @@ public class NfseMB implements Serializable {
 		}
 		lista.sort((a, b) -> Integer.compare(a.getAno() * 12 + a.getMes(), b.getAno() * 12 + b.getMes()));
 		return lista;
+	}
+
+	// ---------------------------------------------------- faturamentos em aberto do cliente
+
+	/** Faturamentos em aberto do cliente da nota (diálogo aberto ao lado do combo de cliente). */
+	private List<FechamentoMes> faturamentosAbertos = new ArrayList<>();
+	private java.util.Map<Long, Boolean> selecaoAbertos = new java.util.HashMap<>();
+
+	public void abrirFaturamentosAbertos() {
+		faturamentosAbertos = new ArrayList<>();
+		selecaoAbertos = new java.util.HashMap<>();
+		if (nota == null || nota.getCliente() == null || nota.getCliente().getId() == null) {
+			ExibirMensagem.exibirMensagemErro("Selecione o cliente primeiro.");
+			return;
+		}
+		faturamentosAbertos = daoFechamento.listar(FechamentoMes.class,
+				"informacaoFinanceira.cliente.id = " + nota.getCliente().getId()
+						+ " and (faturado is false or faturado is null) and valorFaturar > 0 order by ano, mes");
+		for (FechamentoMes f : itensFaturamento) {
+			selecaoAbertos.put(f.getId(), true);
+		}
+		PrimeFaces.current().executeScript("PF('dlgFaturamentosAbertos').show();");
+	}
+
+	public List<FechamentoMes> getFaturamentosAbertos() {
+		return faturamentosAbertos;
+	}
+
+	public java.util.Map<Long, Boolean> getSelecaoAbertos() {
+		return selecaoAbertos;
+	}
+
+	public double getTotalSelecaoAbertos() {
+		double total = 0;
+		for (FechamentoMes f : faturamentosAbertos) {
+			if (Boolean.TRUE.equals(selecaoAbertos.get(f.getId()))) {
+				total += FechamentoMesMB.valorParaNota(f);
+			}
+		}
+		return total;
+	}
+
+	/** Usa os faturamentos marcados na nota (valor, mês de referência e descrição). */
+	public void usarFaturamentosSelecionados() {
+		List<FechamentoMes> marcados = new ArrayList<>();
+		for (FechamentoMes f : faturamentosAbertos) {
+			if (Boolean.TRUE.equals(selecaoAbertos.get(f.getId()))) {
+				marcados.add(f);
+			}
+		}
+		if (marcados.isEmpty()) {
+			ExibirMensagem.exibirMensagemErro("Marque pelo menos um faturamento.");
+			return;
+		}
+		aplicarItensNaNota(marcados);
+		// liga a nota ao fechamento mais recente (etiqueta de NFS-e no Fechamento do Mês)
+		nota.setFechamentoMes(marcados.get(marcados.size() - 1));
+		PrimeFaces.current().executeScript("PF('dlgFaturamentosAbertos').hide();");
+	}
+
+	/** Desfaz a ligação da nota com os faturamentos (o valor digitado fica como está). */
+	public void desvincularFaturamentos() {
+		itensFaturamento = new ArrayList<>();
+		nota.setIdsFechamentos(null);
+		PrimeFaces.current().executeScript("PF('dlgFaturamentosAbertos').hide();");
 	}
 
 	private static String idsDe(List<FechamentoMes> lista) {
@@ -565,6 +636,13 @@ public class NfseMB implements Serializable {
 			nota.setFechamentoMes(null);
 			itensFaturamento = new ArrayList<>();
 			nota.setIdsFechamentos(null);
+		}
+		if (!itensFaturamento.isEmpty() && (nota.getCliente() == null || itensFaturamento.get(0)
+				.getInformacaoFinanceira() == null || !nota.getCliente().getId()
+						.equals(itensFaturamento.get(0).getInformacaoFinanceira().getCliente().getId()))) {
+			itensFaturamento = new ArrayList<>();
+			nota.setIdsFechamentos(null);
+			nota.setFechamentoMes(null);
 		}
 		nota.setNomeTomador(null);
 		consultarNomeReceita();
